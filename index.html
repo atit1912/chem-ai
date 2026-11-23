@@ -4058,7 +4058,7 @@ function edColor(name){
   let i=db.indexOf(name); if(i<0){i=0;for(const ch of name)i=(i*31+ch.charCodeAt(0))>>>0;}
   return ED_COLORS[i%ED_COLORS.length];
 }
-const ED_ICONS=[['🧯','ถังดับเพลิง'],['🚿','อ่างล้างตา'],['🏖️','ทรายดูดซับ'],['📄','เอกสาร MSDS'],['⚠️','ป้ายเตือน'],['🔺','วัสดุดูดซับใช้แล้ว']];
+const ED_ICONS=[['🧯','ถังดับเพลิง'],['🚿','อ่างล้างตา'],['🏖️','ทรายดูดซับ'],['📄','เอกสาร SDS'],['⚠️','ป้ายเตือน'],['🔺','วัสดุดูดซับใช้แล้ว']];
 let edState={name:'ห้อง 1',w:8,h:6,items:[]}; // items: {t:'chem'|'icon', n, c, x, y (เมตร), ic}
 let edPPM=60; // px per meter (คำนวณใหม่ตามจอ)
 let edHold=null;
