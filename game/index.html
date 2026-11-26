@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05080f">
+<title>ภารกิจห้องเก็บสารเคมี — เกม 5 นาที</title>
+<style>
+:root{--bg:#05080f;--bg2:#0b1220;--card:#111a2b;--card2:#18243a;--bd:rgba(255,255,255,.13);--tx:#fff;--tx2:#ccd8f0;--tx3:#8fa0c4;
+  --lime:#c6f432;--red:#ff5a4d;--amber:#ffc23d;--green:#3ddc84;--blue:#58b7ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);
+  font-family:"Sarabun","Leelawadee UI","Noto Sans Thai","Thonburi",Tahoma,sans-serif;font-size:16px;line-height:1.45}
+body{overscroll-behavior:none;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#app{max-width:540px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;position:relative}
+.hidden{display:none!important}
+button{font-family:inherit}
+
+/* HUD */
+#hud{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg2);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:20}
+#hud .st{flex:1;min-width:0}
+#hud .st b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .st span{font-size:12px;color:var(--tx3)}
+.pill{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:4px 10px;text-align:center;min-width:64px}
+.pill small{display:block;font-size:10px;color:var(--tx3);line-height:1.1}
+.pill b{font-size:18px;font-variant-numeric:tabular-nums;line-height:1.2}
+#timePill.warn{border-color:var(--red);background:rgba(255,90,77,.16)}
+#timePill.warn b{color:var(--red)}
+#timebar{height:4px;background:rgba(255,255,255,.08)}
+#timebar i{display:block;height:100%;width:100%;background:var(--lime);transition:width .2s linear}
+#sndBtn{background:none;border:1px solid var(--bd);color:var(--tx2);border-radius:10px;width:38px;height:38px;font-size:17px;cursor:pointer}
+
+/* screens */
+.scr{flex:1;display:flex;flex-direction:column;padding:14px 14px 22px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px}
+h1{font-size:25px;line-height:1.25;margin:6px 0 4px}
+h2{font-size:19px;margin:0 0 8px}
+.sub{color:var(--tx2);font-size:15px;margin:0 0 12px}
+.tag{display:inline-block;background:rgba(198,244,50,.13);color:var(--lime);border:1px solid rgba(198,244,50,.35);border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700}
+.how{display:grid;gap:10px;margin:12px 0}
+.how div{display:flex;gap:11px;align-items:flex-start;background:var(--card2);border-radius:12px;padding:10px 12px;font-size:14.5px;color:var(--tx2)}
+.how div b{color:#fff}
+.how .n{flex:none;width:30px;height:30px;border-radius:9px;background:var(--lime);color:#0a1200;font-weight:800;display:flex;align-items:center;justify-content:center}
+label.f{display:block;font-size:13.5px;color:var(--tx3);margin:10px 0 4px}
+input.in{width:100%;padding:12px 13px;background:var(--card2);border:1px solid var(--bd);border-radius:12px;color:#fff;font:inherit;outline:none;-webkit-user-select:text;user-select:text}
+input.in:focus{border-color:var(--lime)}
+.btn{width:100%;padding:14px;border:none;border-radius:13px;background:var(--lime);color:#0a1200;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--card2);color:var(--tx2);border:1px solid var(--bd)}
+.btn:disabled{opacity:.4}
+.foot{font-size:11.5px;color:var(--tx3);margin-top:14px;text-align:center}
+
+/* stage 1 */
+#sHunt{padding:0}
+#brief{padding:7px 12px;font-size:13.5px;color:var(--tx2);background:var(--bg);display:flex;justify-content:space-between;gap:8px}
+#brief b{color:var(--lime)}
+#room{display:block;width:100%;aspect-ratio:380/480;max-height:calc(100dvh - 104px);background:#05080f;cursor:pointer;touch-action:manipulation}
+#room text{font-family:inherit;pointer-events:none}
+.vap{animation:vap 1.6s ease-in-out infinite}
+.vap:nth-child(2){animation-delay:.5s}.vap:nth-child(3){animation-delay:1s}
+@keyframes vap{0%{opacity:0;transform:translateY(4px)}40%{opacity:.85}100%{opacity:0;transform:translateY(-8px)}}
+.ring{animation:pop .35s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.missx{animation:fade 1s forwards}
+@keyframes fade{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+
+/* sheet */
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#sheet .box{width:100%;max-width:540px;background:var(--card);border-top:2px solid var(--lime);border-radius:18px 18px 0 0;padding:14px 14px 18px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#sheet .qt{font-size:12.5px;color:var(--lime);font-weight:700}
+#sheet .qq{font-size:16.5px;font-weight:700;margin:3px 0 10px}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1.5px solid var(--bd);border-radius:12px;color:#fff;padding:11px 12px;margin-top:8px;font-size:15px;line-height:1.4;cursor:pointer}
+.opt.ok{border-color:var(--green);background:rgba(61,220,132,.16)}
+.opt.no{border-color:var(--red);background:rgba(255,90,77,.16)}
+.opt:disabled{cursor:default}
+#fb{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14.5px;background:var(--card2)}
+#fb b{display:block}
+
+/* toast */
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#1d2a44;border:1px solid var(--bd);color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+#toast.bad{background:#4a1714;border-color:var(--red)}
+#toast.good{background:#12381f;border-color:var(--green)}
+
+/* stage 2 */
+#sSort{padding:10px 12px 16px;gap:8px}
+.shelf{background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:8px;transition:border-color .2s,background .2s}
+.shelf .hd{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--tx3);margin-bottom:6px}
+.shelf .slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.slot{min-height:66px;border:2px dashed rgba(255,255,255,.22);border-radius:11px;display:flex;align-items:stretch;justify-content:center;position:relative}
+.slot.empty::after{content:"วางถังที่นี่";color:rgba(255,255,255,.28);font-size:12.5px;align-self:center}
+.slot.hl{border-color:var(--lime);background:rgba(198,244,50,.1)}
+.shelf .msg{font-size:12.5px;margin-top:6px;min-height:18px;color:var(--tx3);line-height:1.35}
+.shelf.red{border-color:var(--red);background:rgba(255,90,77,.1)} .shelf.red .msg{color:#ffb1aa}
+.shelf.yel{border-color:var(--amber);background:rgba(255,194,61,.08)} .shelf.yel .msg{color:#ffe1a0}
+.shelf.grn{border-color:var(--green);background:rgba(61,220,132,.08)} .shelf.grn .msg{color:#a9f0c8}
+.shelf.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#trayWrap{margin-top:2px}
+#trayWrap .hd{font-size:12.5px;color:var(--tx3);margin:2px 2px 6px;display:flex;justify-content:space-between}
+#tray{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;min-height:72px;border-radius:12px;padding:2px}
+#tray.hl{outline:2px dashed var(--lime)}
+.chem{flex:1;display:flex;align-items:center;gap:7px;background:var(--card2);border:1.5px solid var(--bd);border-radius:10px;padding:6px 7px;color:#fff;cursor:grab;touch-action:none;text-align:left;min-height:62px;width:100%}
+.chem svg{flex:none}
+.chem .nm{font-size:12.5px;font-weight:700;line-height:1.22;display:block}
+.chem .cl{display:inline-block;margin-top:3px;font-size:10.5px;font-weight:800;border-radius:5px;padding:0 5px;background:#fff;color:#111}
+#tray .chem{flex-direction:column;align-items:center;text-align:center;gap:3px;padding:7px 4px}
+.chem.sel{border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,244,50,.3)}
+.chem.dragging{opacity:.25}
+.ghost{position:fixed;left:0;top:0;z-index:99;pointer-events:none;box-shadow:0 12px 30px rgba(0,0,0,.6);border-color:var(--lime)!important;opacity:.95}
+#hint2{font-size:12.5px;color:var(--tx3);text-align:center}
+
+/* result */
+.big{font-size:54px;font-weight:800;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.grid3 div{background:var(--card2);border-radius:12px;padding:9px 6px;text-align:center}
+.grid3 small{display:block;color:var(--tx3);font-size:11.5px}
+.grid3 b{font-size:19px}
+.rv{border-top:1px solid var(--bd);padding:10px 0;font-size:14px;color:var(--tx2)}
+.rv:first-of-type{border-top:none}
+.rv .t{font-weight:700;color:#fff;display:flex;gap:7px;align-items:flex-start}
+.rv .src{font-size:11.5px;color:var(--tx3);margin-top:3px}
+.dot{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#06110a}
+.dot.g{background:var(--green)}.dot.y{background:var(--amber)}.dot.r{background:var(--red);color:#fff}
+table.lb{width:100%;border-collapse:collapse;font-size:14px}
+table.lb td{padding:6px 4px;border-bottom:1px solid var(--bd)}
+table.lb td:last-child{text-align:right;font-weight:800;color:var(--lime)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud" class="hidden">
+    <div class="st"><b id="hStage">ด่าน 1</b><span id="hProg"></span></div>
+    <div class="pill" id="timePill"><small>เวลา</small><b id="hTime">2:00</b></div>
+    <div class="pill"><small>คะแนน</small><b id="hScore">0</b></div>
+    <button id="sndBtn" aria-label="เสียง">🔊</button>
+  </div>
+  <div id="timebar" class="hidden"><i></i></div>
+
+  <!-- START -->
+  <section id="sStart" class="scr">
+    <div class="card">
+      <span class="tag">เกม 5 นาที · 2 ด่าน · 12 ข้อ</span>
+      <h1>ภารกิจห้องเก็บสารเคมี</h1>
+      <p class="sub">มีคนจัดห้องเก็บสารไว้ผิดหลายจุด หาให้เจอ แล้วจัดชั้นใหม่ให้ปลอดภัย</p>
+      <div class="how">
+        <div><span class="n">1</span><span><b>ค้นหาจุดเสี่ยง 6 จุด</b> (2 นาที)<br>แตะจุดที่ผิดในภาพ แล้วตอบว่าผิดเพราะอะไร ระวัง บางจุดถูกต้องอยู่แล้ว แตะพลาดโดนหัก 2 คะแนน</span></div>
+        <div><span class="n">2</span><span><b>จัดถัง 6 ใบขึ้นชั้น</b> (2 นาที)<br>ลากถังขึ้นชั้น ชั้นละ 2 ใบ ห้ามมีคู่ที่เก็บด้วยกันไม่ได้ วางผิดโดนหัก 3 คะแนน</span></div>
+      </div>
+      <label class="f" for="team">ชื่อทีม หรือชื่อเล่น (ไม่ใส่ก็ได้)</label>
+      <input class="in" id="team" maxlength="24" placeholder="เช่น ทีมบ่อ 3" autocomplete="off">
+      <button class="btn" id="goBtn">เริ่มภารกิจ</button>
+    </div>
+    <p class="foot">ภาพและสถานการณ์เป็นการจำลองเพื่อการอบรม<br>อ้างอิง: คู่มือการเก็บรักษาสารเคมีและวัตถุอันตราย กรมโรงงานอุตสาหกรรม พ.ศ. 2550 · บัตร ICSC (ILO/WHO)</p>
+  </section>
+
+  <!-- STAGE 1 -->
+  <section id="sHunt" class="scr hidden">
+    <div id="brief"><span>แตะ <b>จุดที่ผิด</b> ในห้องให้ครบ</span><span id="missTxt"></span></div>
+    <svg id="room" viewBox="0 0 380 480" preserveAspectRatio="xMidYMin meet"></svg>
+  </section>
+
+  <!-- BETWEEN -->
+  <section id="sMid" class="scr hidden">
+    <div class="card">
+      <span class="tag">จบด่าน 1</span>
+      <h2 id="midHead" style="margin-top:8px"></h2>
+      <div class="grid3" id="midGrid"></div>
+      <div id="midMiss" class="sub" style="margin:0"></div>
+      <button class="btn" id="midBtn">ไปด่าน 2: จัดชั้นใหม่</button>
+    </div>
+  </section>
+
+  <!-- STAGE 2 -->
+  <section id="sSort" class="scr hidden">
+    <div id="shelves" style="display:grid;gap:8px"></div>
+    <div id="trayWrap">
+      <div class="hd"><span>ถังที่รอจัด</span><span id="hint2">ลาก หรือแตะถังแล้วแตะช่อง</span></div>
+      <div id="tray"></div>
+    </div>
+    <button class="btn hidden" id="sendBtn" style="margin-top:4px">ส่งคำตอบ</button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="sEnd" class="scr hidden">
+    <div class="card" style="text-align:center">
+      <span class="tag" id="endRank"></span>
+      <div class="big" id="endScore" style="margin-top:10px">0</div>
+      <div class="sub" id="endSub" style="margin:4px 0 0"></div>
+      <div class="grid3" id="endGrid"></div>
+      <button class="btn" id="againBtn" style="margin-top:4px">เล่นอีกรอบ (สุ่มโจทย์ใหม่)</button>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>เฉลยด่าน 1: จุดเสี่ยง</h2>
+      <div id="rv1"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>เฉลยด่าน 2: การจัดชั้น</h2>
+      <div id="rv2"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>คะแนนสูงสุดในเครื่องนี้</h2>
+      <table class="lb"><tbody id="lb"></tbody></table>
+    </div>
+    <p class="foot">ผลด่าน 2 ใช้ตาราง DIW และกฎคู่สารชุดเดียวกับแอป ChemNexus AI<br>ของจริงให้ดู SDS ของสินค้าที่ใช้ทุกครั้ง</p>
+  </section>
+</div>
+
+<div id="sheet" class="hidden"><div class="box">
+  <div class="qt" id="qT"></div>
+  <div class="qq" id="qQ"></div>
+  <div id="qO"></div>
+  <div id="fb" class="hidden"></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ───────── เสียง (สังเคราะห์ในเบราว์เซอร์ ไม่มีไฟล์เสียง) ───────── */
+let AC=null,sndOn=true;
+function tone(f,d=.1,type='sine',v=.14,delay=0){
+  if(!sndOn)return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03);}catch(e){}
+}
+const sfx={
+  tap:()=>tone(540,.05),
+  found:()=>{tone(784,.08,'triangle');tone(1175,.16,'triangle',.14,.08)},
+  ok:()=>{tone(660,.1);tone(990,.18,'sine',.14,.1)},
+  bad:()=>{tone(190,.2,'sawtooth',.1);tone(150,.22,'sawtooth',.1,.12)},
+  tick:()=>tone(1100,.04,'square',.045),
+  end:()=>{tone(330,.2,'sawtooth',.09);tone(247,.32,'sawtooth',.09,.2)},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.18,'triangle',.15,i*.11))
+};
+
+/* ───────── ข้อมูลตาราง DIW (ชุดเดียวกับแอป ChemNexus AI) ─────────
+   MX[คอลัมน์][แถว] · "0" = ห้ามเก็บคละ · "00" = เก็บคละได้ · ตัวเลข = เก็บได้ตามเงื่อนไขข้อนั้น */
+const CO=["1","2A","2B","3A","3B","4.1A","4.1B","4.2","4.3","5.1A","5.1B","5.1C","5.2","6.1A","6.1B","6.2","7","8A","8B","10","11","12","13"];
+const MX={"1":["17","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","0"],"2A":["0","17","4","0","0","0","0","0","0","0","0","10","0","0","0","0","18","5","00","0","5","00","00"],"2B":["0","4","00","1","1","0","0","0","0","0","0","10","0","2","2","0","18","4","4","6","6","6","6"],"3A":["0","0","1","17","00","0","0","0","0","0","0","0","0","00","0","0","18","9","9","00","3","00","00"],"3B":["0","0","1","00","00","12","4","0","4","0","0","0","7","00","00","0","18","00","00","00","00","00","00"],"4.1A":["0","0","0","0","12","17","12","0","0","0","0","0","14","0","0","0","0","12","12","12","12","12","12"],"4.1B":["0","0","0","0","4","12","00","4","4","0","0","0","13","8","0","0","18","00","00","00","00","00","00"],"4.2":["0","0","0","0","0","0","4","00","4","0","0","0","0","0","0","0","18","4","4","4","4","00","00"],"4.3":["0","0","0","0","4","0","4","4","00","0","0","0","0","0","0","0","18","4","4","4","4","4","00"],"5.1A":["0","0","0","0","0","0","0","0","0","00","00","0","0","0","0","0","0","0","0","0","0","0","0"],"5.1B":["0","0","0","0","0","0","0","0","0","00","00","10","0","15","15","0","18","11","00","11","11","00","00"],"5.1C":["0","10","10","0","0","0","0","0","0","0","10","17","0","0","0","0","18","10","10","10","10","10","10"],"5.2":["0","0","0","0","7","14","13","0","0","0","0","0","17","0","0","0","0","0","0","16","16","16","16"],"6.1A":["0","0","2","00","00","0","8","0","0","0","15","0","0","00","00","0","18","00","00","00","3","00","00"],"6.1B":["0","0","2","0","00","0","0","0","0","0","15","0","0","00","00","0","18","00","00","00","3","00","00"],"6.2":["0","0","0","0","0","0","0","0","0","0","0","0","0","0","0","00","0","0","0","0","0","0","0"],"7":["0","18","18","18","18","0","18","18","18","0","18","18","0","18","18","0","00","18","18","18","18","18","18"],"8A":["0","5","4","9","00","12","00","4","4","0","11","10","0","00","00","0","18","00","00","00","00","00","00"],"8B":["0","00","4","9","00","12","00","4","4","0","00","10","0","00","00","0","18","00","00","00","00","00","00"],"10":["0","0","6","00","00","12","00","4","4","0","11","10","16","00","00","0","18","00","00","00","00","00","00"],"11":["0","5","6","3","00","12","00","4","4","0","11","10","16","3","3","0","18","00","00","00","00","00","00"],"12":["0","00","6","00","00","12","00","00","4","0","00","10","16","00","00","0","18","00","00","00","00","00","00"],"13":["0","00","6","00","00","12","00","00","00","0","00","10","16","00","00","0","18","00","00","00","00","00","00"]};
+function mxVal(a,b){ // อ่านสองทิศทาง เลือกค่าที่เข้มกว่า (แดง > เหลือง > เขียว)
+  const v1=MX[a]&&MX[a][CO.indexOf(b)],v2=MX[b]&&MX[b][CO.indexOf(a)];
+  const rank=v=>(!v||v==='0')?0:(v==='00'?2:1);
+  if(v1===undefined&&v2===undefined)return '0';
+  if(v2===undefined)return v1;if(v1===undefined)return v2;
+  return rank(v1)<=rank(v2)?v1:v2;
+}
+const CLS={"2A":{t:"ก๊าซในถัง",ic:"💨",bg:"#cfd8dc"},"3A":{t:"ของเหลวไวไฟ",ic:"🔥",bg:"#ff8a80"},"5.1B":{t:"สารออกซิไดซ์",ic:"⭕",bg:"#ffe082"},"8B":{t:"สารกัดกร่อน",ic:"🧪",bg:"#b3e5fc"},"13":{t:"ของแข็งไม่ติดไฟ",ic:"📦",bg:"#e0e0e0"}};
+const CD={"9":"ห้ามเก็บของเหลวไวไฟ 3A คละกับสารกัดกร่อนในภาชนะแตกง่าย ยกเว้นมีมาตรการป้องกัน","17":"ให้พิจารณาตามข้อกำหนดเฉพาะของวัตถุอันตรายประเภทนั้น"};
+
+/* สารในด่าน 2 — ชื่อ + ประเภทตามฐานข้อมูลของแอป */
+const CHEM={
+  naocl:{n:"คลอรีนน้ำ",f:"โซเดียมไฮโปคลอไรต์ 10%",c:"8B",g:"hypo",ty:"drum",col:"#2e6fb5"},
+  naoh:{n:"โซดาไฟ",f:"โซเดียมไฮดรอกไซด์ เกล็ด",c:"8B",g:"base",ty:"sack",col:"#eef2f6"},
+  hcl:{n:"กรดเกลือ",f:"กรดไฮโดรคลอริก 30–37%",c:"8B",g:"acid",ty:"jug",col:"#f2c230"},
+  h2so4:{n:"กรดซัลฟิวริก",f:"กรดซัลฟิวริก 98%",c:"8B",g:"acid",ty:"jug",col:"#9aa7b4"},
+  etoh:{n:"เอทานอล 95%",f:"เอทิลแอลกอฮอล์",c:"3A",ty:"jug",col:"#d94a3a"},
+  gas:{n:"น้ำมันเบนซิน",f:"น้ำมันเบนซิน",c:"3A",ty:"jug",col:"#e2731c"},
+  h2o2:{n:"ไฮโดรเจนเปอร์ออกไซด์",f:"ไฮโดรเจนเปอร์ออกไซด์ 50%",c:"5.1B",ty:"jug",col:"#2a9fd6"},
+  nano2:{n:"โซเดียมไนไตรท์",f:"โซเดียมไนไตรท์ ผง",c:"5.1B",g:"nitrite",ty:"drum",col:"#e6c46a"},
+  lime:{n:"ปูนขาว",f:"ปูนขาว Ca(OH)₂ ผง",c:"13",ty:"sack",col:"#ded2b8"},
+  cacl2:{n:"แคลเซียมคลอไรด์",f:"แคลเซียมคลอไรด์ เกล็ด",c:"13",ty:"sack",col:"#cfe3ee"},
+  mgcl2:{n:"แมกนีเซียมคลอไรด์",f:"แมกนีเซียมคลอไรด์ เกล็ด",c:"13",ty:"sack",col:"#d8e8d2"},
+  lpg:{n:"ก๊าซ LPG",f:"ก๊าซหุงต้ม LPG",c:"2A",ty:"cyl",col:"#8d99a6"}
+};
+/* คู่สารที่ต้องแยกแม้ตารางระดับประเภทจะให้เก็บได้ — ที่มา: บัตร ICSC (ILO/WHO) */
+const RULES=[
+  {a:"hypo",b:"acid",g:"เกิดก๊าซคลอรีน (พิษ)",rx:"ไฮโปคลอไรต์เจอกรดจะสลายตัว ให้ก๊าซคลอรีนซึ่งเป็นพิษและกัดกร่อน",s:"บัตร ICSC 1119"},
+  {a:"acid",b:"base",g:"ทำปฏิกิริยารุนแรง คายความร้อน",rx:"โซดาไฟเป็นด่างแก่ ทำปฏิกิริยารุนแรงกับกรด คายความร้อนสูง",s:"บัตร ICSC 0360"},
+  {a:"nitrite",b:"acid",g:"เกิดไอไนโตรเจนออกไซด์ (พิษ)",rx:"โซเดียมไนไตรต์เจอกรดจะสลายตัว ให้ไอไนโตรเจนออกไซด์ซึ่งเป็นพิษ",s:"บัตร ICSC 1120"}
+];
+/* คู่ที่ตารางให้เขียว แต่ยังไม่ได้ตรวจรายสาร — ไม่สุ่มมาอยู่ในรอบเดียวกัน */
+const AVOID=[["lime","hcl"],["lime","h2so4"],["naocl","h2o2"],["naocl","nano2"],["h2o2","nano2"],["naoh","h2o2"]];
+function pairInfo(ka,kb){
+  const a=CHEM[ka],b=CHEM[kb];
+  const r=RULES.find(r=>(a.g===r.a&&b.g===r.b)||(a.g===r.b&&b.g===r.a));
+  if(r)return{lvl:"red",g:r.g,rx:r.rx,s:r.s};
+  const v=mxVal(a.c,b.c),cs=[a.c,b.c],has=c=>cs.includes(c),S="ตารางการจัดเก็บ คู่มือ DIW 2550";
+  if(v==="00")return{lvl:"grn",g:"เก็บด้วยกันได้",rx:`ตาราง DIW: ประเภท ${a.c} กับ ${b.c} เก็บคละกันได้`,s:S};
+  if(v!=="0")return{lvl:"yel",g:`เก็บได้แบบมีเงื่อนไข (ข้อ ${v})`,rx:CD[v]||"ดูเงื่อนไขในตาราง DIW",s:S};
+  if(has("3A")&&has("5.1B"))return{lvl:"red",g:"เสี่ยงเพลิงไหม้ / ระเบิด",rx:"ของเหลวไวไฟ 3A ต้องแยกบริเวณจากสารออกซิไดซ์ 5.1B เพราะสารออกซิไดซ์ทำให้ไฟลุกแรงขึ้น",s:S};
+  if(has("2A")&&has("5.1B"))return{lvl:"red",g:"ต้องแยกบริเวณ",rx:"ก๊าซในถัง 2A ต้องแยกบริเวณจากสารออกซิไดซ์ 5.1B ถ้าก๊าซรั่วหรือเกิดไฟจะลุกลามรุนแรง",s:S};
+  if(has("2A")&&has("3A"))return{lvl:"red",g:"ต้องแยกบริเวณ",rx:"ก๊าซในถัง 2A ห้ามเก็บคละกับของเหลวไวไฟ 3A",s:S};
+  return{lvl:"red",g:"ห้ามเก็บคละ",rx:`ตาราง DIW: ประเภท ${a.c} ห้ามเก็บคละกับ ${b.c} ต้องแยกบริเวณ`,s:S};
+}
+
+/* ───────── ด่าน 1: จุดเสี่ยง 10 จุด (สุ่มมา 6) ───────── */
+const HZ=[
+ {id:"acidbase",t:"โซดาไฟวางติดกรดเกลือ",hit:[14,40,94,68],m:[61,76],
+  q:"โซดาไฟกับกรดเกลือวางติดกันบนชั้นเดียวกัน ผิดเพราะอะไร?",
+  o:["ด่างแก่กับกรด ถ้ารั่วมาเจอกันจะทำปฏิกิริยารุนแรงและคายความร้อนสูง","ทั้งคู่เป็นสารกัดกร่อนประเภทเดียวกัน ซึ่งห้ามเก็บไว้ด้วยกัน","กรดเกลือเป็นสารไวไฟ ต้องย้ายไปเก็บในตู้สารไวไฟ"],
+  k:"กรด + ด่างแก่ = ปฏิกิริยารุนแรง ต้องแยกเก็บ",
+  e:"ตาราง DIW ให้สารกัดกร่อน 8B เก็บคละกันได้ แต่บัตร ICSC ระบุว่าโซดาไฟเป็นด่างแก่ ทำปฏิกิริยารุนแรงกับกรด จึงต้องแยกเก็บ ต้องดูรายสารด้วย ไม่ใช่ดูแค่ประเภท",s:"บัตร ICSC 0360 (ILO/WHO)"},
+ {id:"flamox",t:"เอทานอลวางติดไฮโดรเจนเปอร์ออกไซด์",hit:[230,40,94,68],m:[277,76],
+  q:"เอทานอลกับไฮโดรเจนเปอร์ออกไซด์ (H₂O₂) อยู่ชั้นเดียวกัน ผิดเพราะอะไร?",
+  o:["ของเหลวไวไฟอยู่กับสารออกซิไดซ์ ถ้าเกิดไฟ สารออกซิไดซ์จะทำให้ลุกไหม้แรงขึ้น","สองตัวนี้รั่วมาผสมกันแล้วจะเกิดก๊าซคลอรีนซึ่งเป็นพิษ","เอทานอลเป็นสารกัดกร่อน จะกัดถัง H₂O₂ จนรั่ว"],
+  k:"ของไวไฟ + สารออกซิไดซ์ = ไฟลุกแรงขึ้น ต้องแยกบริเวณ",
+  e:"ตาราง DIW กำหนดให้ของเหลวไวไฟ 3A แยกบริเวณจากสารออกซิไดซ์ 5.1B สารออกซิไดซ์ไม่ติดไฟเอง แต่ทำให้สารอื่นลุกไหม้แรงขึ้น",s:"ตารางการจัดเก็บ คู่มือ DIW 2550"},
+ {id:"lpgox",t:"ถังก๊าซ LPG อยู่ในโซนคลอรีนผง",hit:[8,344,112,104],m:[64,402],
+  q:"ถังก๊าซ LPG วางอยู่ข้างคลอรีนผง ผิดเพราะอะไร?",
+  o:["คลอรีนผงเป็นสารออกซิไดซ์แรง ต้องแยกบริเวณจากก๊าซไวไฟ ถ้ารั่วหรือเกิดไฟจะรุนแรง","ถังก๊าซหนักกว่า ต้องวางไว้ด้านในสุด ส่วนคลอรีนผงต้องอยู่ด้านนอก","คลอรีนผงจะดูดความชื้นจากถังก๊าซ ทำให้เสื่อมคุณภาพเร็ว"],
+  k:"คลอรีนผง (5.1A) ต้องแยกจากทุกประเภท ยกเว้นสารออกซิไดซ์ด้วยกัน",
+  e:"ตาราง DIW กำหนดให้ประเภท 5.1A (เช่น คลอรีนผง) แยกบริเวณจากสารทุกประเภท ยกเว้น 5.1A และ 5.1B บัตร ICSC ระบุว่าคลอรีนผงทำปฏิกิริยารุนแรงกับสารติดไฟ",s:"ตารางการจัดเก็บ คู่มือ DIW 2550 · บัตร ICSC 0638"},
+ {id:"nolabel",t:"ถังไม่มีฉลาก",hit:[110,40,46,68],m:[133,76],
+  q:"ถังใบนี้ไม่มีฉลาก ทำไมถึงเป็นจุดเสี่ยง?",
+  o:["ไม่รู้ว่าเป็นสารอะไร จึงเลือกที่เก็บ เลือก PPE และรับมือเหตุฉุกเฉินไม่ถูก","ถังที่ไม่มีฉลากจะเสื่อมสภาพเร็วกว่าถังที่มีฉลาก","ผิดเฉพาะกรณีเป็นสารไวไฟ สารประเภทอื่นไม่ต้องมีฉลากก็ได้"],
+  k:"ไม่มีฉลาก = ไม่รู้ว่าต้องเก็บ ป้องกัน และรับมืออย่างไร",
+  e:"ภาชนะบรรจุสารเคมีอันตรายต้องมีฉลากบอกชื่อสารและอันตราย ถ้าไม่มีฉลากจะเลือกที่เก็บ เลือก PPE และรับมือเหตุฉุกเฉินไม่ได้ ห้ามเดาจากสีหรือกลิ่น",s:"กฎกระทรวงว่าด้วยสารเคมีอันตราย พ.ศ. 2556 (หมวดฉลากและป้าย)"},
+ {id:"opencap",t:"ถังน้ำมันเบนซินเปิดฝาทิ้งไว้",hit:[228,112,50,86],m:[254,158],
+  q:"ถังน้ำมันเบนซินเปิดฝาทิ้งไว้ อันตรายอย่างไร?",
+  o:["ไอระเหยไวไฟลอยออกมาสะสมในห้อง เจอประกายไฟเมื่อไรก็ลุกติดได้","น้ำมันจะดูดความชื้นจนกลายเป็นกรด แล้วกัดถังทะลุ","อากาศเข้าไปทำให้น้ำมันข้นและจับตัว เทออกมาใช้ไม่ได้"],
+  k:"ปิดฝาให้สนิททุกครั้ง ไอระเหยไวไฟติดไฟได้",
+  e:"น้ำมันเบนซินมีจุดวาบไฟต่ำกว่า 0°C ไอระเหยจึงติดไฟได้ที่อุณหภูมิห้อง ต้องปิดฝาให้สนิทและไม่ให้มีประกายไฟในบริเวณนั้น",s:"คู่มือ DIW 2550 ข้อ 3.1.4 (ของเหลวไวไฟ จุดวาบไฟไม่เกิน 60°C)"},
+ {id:"spill",t:"ถังรั่วนองพื้น ไม่มีถาดรอง",hit:[112,112,62,120],m:[146,186],
+  q:"ถังของเหลวรั่วไหลนองลงพื้น จุดนี้ขาดอะไร?",
+  o:["ถาดรองหรือขอบกั้น ไว้กักสารที่รั่วไม่ให้ไหลไปถึงสารอื่นหรือท่อระบายน้ำ","ป้ายเตือนพื้นลื่น ติดไว้อย่างเดียวก็เพียงพอ","พัดลมตั้งพื้น ไว้เป่าให้สารที่รั่วแห้งเร็วขึ้น"],
+  k:"ของเหลวต้องมีถาดรองหรือขอบกั้นกักสารที่รั่ว",
+  e:"ของเหลวที่รั่วต้องถูกกักไว้ในถาดรองหรือขอบกั้น ไม่ให้ไหลไปเจอสารที่เข้ากันไม่ได้ และไม่ไหลลงท่อระบายน้ำ",s:"กฎกระทรวงว่าด้วยสารเคมีอันตราย พ.ศ. 2556 (หมวดการเก็บรักษา)"},
+ {id:"eyewash",t:"ที่ล้างตาฉุกเฉินโดนกล่องบัง",hit:[292,308,78,142],m:[331,392],
+  q:"มีกล่องวางบังที่ล้างตาฉุกเฉิน ผิดเพราะอะไร?",
+  o:["สารเข้าตาต้องล้างทันที ทางไปที่ล้างตาต้องโล่ง เดินถึงได้ภายใน 10 วินาที","กล่องกระดาษดูดความชื้น ทำให้น้ำในที่ล้างตาสกปรก","ไม่ผิด ถ้ากล่องเบาพอที่จะยกออกเองได้"],
+  k:"ทางไปที่ล้างตาต้องโล่ง ถึงได้ใน 10 วินาที",
+  e:"ที่ล้างตาฉุกเฉินต้องเดินถึงได้ภายใน 10 วินาที และเส้นทางต้องไม่มีสิ่งกีดขวาง เพราะคนที่สารเข้าตามองไม่เห็นและเสียเวลาไม่ได้",s:"มาตรฐาน ANSI Z358.1"},
+ {id:"ext",t:"ถังดับเพลิงโดนกล่องบัง",hit:[128,308,56,142],m:[156,392],
+  q:"มีกล่องวางบังถังดับเพลิง ผิดเพราะอะไร?",
+  o:["ไฟเริ่มลุกต้องหยิบใช้ได้ทันที ถังดับเพลิงต้องมองเห็นชัดและไม่มีของกีดขวาง","กล่องจะทำให้ผงเคมีในถังดับเพลิงจับตัวเป็นก้อน","ไม่ผิด เพราะยังมีป้ายบอกตำแหน่งติดอยู่เหนือกล่อง"],
+  k:"ถังดับเพลิงต้องเห็นชัด หยิบได้ทันที",
+  e:"ถังดับเพลิงต้องติดตั้งในที่เห็นได้ชัดเจน หยิบใช้ได้สะดวก และไม่มีสิ่งกีดขวาง เพราะไฟระยะเริ่มต้นลุกลามเร็วมาก",s:"กฎกระทรวงว่าด้วยการป้องกันและระงับอัคคีภัย พ.ศ. 2555"},
+ {id:"exit",t:"ทางออกมีถังวางขวาง",hit:[192,254,84,196],m:[234,410],
+  q:"มีถังและกล่องวางขวางหน้าประตูทางออก ผิดเพราะอะไร?",
+  o:["เกิดเหตุต้องออกได้ทันที ทางออกและเส้นทางหนีไฟห้ามมีของกีดขวาง","ถังที่วางใกล้ประตูโดนแดดและลม ทำให้สารเสื่อมเร็ว","ไม่ผิด ถ้าห้องมีทางออกอีกทางหนึ่งอยู่แล้ว"],
+  k:"ทางออกฉุกเฉินห้ามมีของกีดขวาง",
+  e:"ทางออกและเส้นทางหนีไฟต้องไม่มีสิ่งกีดขวาง ใช้ได้ตลอดเวลา ในห้องเก็บสารเคมี ควันพิษและไฟลุกลามเร็ว ทุกวินาทีมีผล",s:"กฎกระทรวงว่าด้วยการป้องกันและระงับอัคคีภัย พ.ศ. 2555"},
+ {id:"food",t:"แก้วน้ำกับกล่องข้าวบนชั้นสารเคมี",hit:[158,40,44,68],m:[180,82],
+  q:"มีแก้วน้ำกับกล่องข้าววางบนชั้นเก็บสารเคมี ผิดเพราะอะไร?",
+  o:["สารเคมีปนเปื้อนอาหารและเข้าปากได้ ห้ามกิน ดื่ม หรือเก็บอาหารในที่เก็บสาร","เศษอาหารล่อมดและแมลง มากัดถุงสารเคมีจนขาด","ไม่ผิด ถ้าแก้วน้ำและกล่องข้าวมีฝาปิดสนิท"],
+  k:"ห้ามกิน ดื่ม หรือเก็บอาหารในที่เก็บสารเคมี",
+  e:"บัตร ICSC ของสารเคมีหลายชนิดกำหนดว่า ห้ามกิน ดื่ม หรือสูบบุหรี่ระหว่างทำงานกับสาร อาหารที่วางในที่เก็บสารปนเปื้อนได้โดยไม่รู้ตัว",s:"บัตร ICSC 0360 (ILO/WHO) หัวข้อการป้องกัน"}
+];
+const HZM=Object.fromEntries(HZ.map(h=>[h.id,h]));
+
+/* ───────── วาดห้อง (SVG ด้วยโค้ด) ───────── */
+function lab(x,y,w,name,ic){
+  const base=name.replace(/[ัิ-ฺ็-๎]/g,'').length;
+  const fit=base*5.6>w-3?` textLength="${w-4}" lengthAdjust="spacingAndGlyphs"`:'';
+  const h=ic?25:14;
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#fff" stroke="#8b98a6" stroke-width=".7"/>`
+   +(ic?`<text x="${x+w/2}" y="${y+10.5}" font-size="9" text-anchor="middle">${ic}</text>`:'')
+   +`<text x="${x+w/2}" y="${y+(ic?21.5:10.6)}" font-size="9.8" font-weight="700" text-anchor="middle" fill="#101b28"${fit}>${name}</text>`;
+}
+function jug(x,by,w,h,col,name,ic,open){
+  const y=by-h;
+  let s=`<rect x="${x}" y="${y+8}" width="${w}" height="${h-8}" rx="5" fill="${col}" stroke="rgba(0,0,0,.45)" stroke-width="1"/>`
+   +`<rect x="${x+w-19}" y="${y+11}" width="13" height="5" rx="2.5" fill="rgba(0,0,0,.28)"/>`;
+  if(open){
+    s+=`<ellipse cx="${x+12}" cy="${y+8}" rx="6" ry="2.4" fill="#111"/>`
+     +`<g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".9">`
+     +[0,1,2].map(i=>`<path class="vap" d="M${x+7+i*5},${y+4} q-3,-5 0,-9 q3,-4 0,-8"/>`).join('')+`</g>`
+     +`<rect x="${x+w+3}" y="${by-5}" width="11" height="5" rx="1.5" fill="#222"/>`;
+  }else s+=`<rect x="${x+6}" y="${y+1}" width="12" height="8" rx="1.6" fill="#222"/>`;
+  if(name)s+=lab(x+2,y+20,w-4,name,ic);
+  return s;
+}
+function drum(x,by,w,h,col,lid,name,ic){
+  const y=by-h;
+  let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${col}" stroke="rgba(0,0,0,.45)" stroke-width="1"/>`
+   +`<rect x="${x-1}" y="${y}" width="${w+2}" height="6" rx="2" fill="${lid}"/>`
+   +`<path d="M${x},${y+12}h${w}M${x},${by-7}h${w}" stroke="rgba(0,0,0,.28)" stroke-width="1.2"/>`;
+  if(name)s+=lab(x+2,y+15,w-4,name,ic);
+  return s;
+}
+function sack(x,by,w,h,col,name,ic){
+  const y=by-h;
+  let s=`<path d="M${x+3},${y+6} q${w/2-3},-8 ${w-6},0 l3,${h-10} q0,4 -4,4 h-${w-8} q-4,0 -4,-4 z" fill="${col}" stroke="rgba(0,0,0,.4)" stroke-width="1"/>`
+   +`<path d="M${x+5},${y+9}h${w-10}" stroke="rgba(0,0,0,.3)" stroke-width="1" stroke-dasharray="2 2"/>`;
+  if(name)s+=lab(x+2,y+(ic?13:17),w-4,name,ic);
+  return s;
+}
+function cyl(x,by,w,h){
+  const y=by-h;
+  return `<rect x="${x+w/2-8}" y="${y}" width="16" height="12" rx="3" fill="none" stroke="#56626e" stroke-width="3"/>`
+   +`<rect x="${x}" y="${y+10}" width="${w}" height="${h-10}" rx="11" fill="#8d99a6" stroke="rgba(0,0,0,.45)" stroke-width="1"/>`
+   +`<rect x="${x+3}" y="${by-4}" width="${w-6}" height="4" fill="#56626e"/>`
+   +`<text x="${x+w/2}" y="${y+30}" font-size="9" text-anchor="middle">🔥</text>`
+   +`<text x="${x+w/2}" y="${y+45}" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">LPG</text>`;
+}
+function box(x,y,w,h){
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#c99b5d" stroke="#80592a" stroke-width="1"/>`
+   +`<rect x="${x+w/2-3}" y="${y}" width="6" height="${h}" fill="#e3c28f" opacity=".8"/>`
+   +`<path d="M${x+4},${y+h-6}h${Math.min(12,w-8)}" stroke="#80592a" stroke-width="1"/>`;
+}
+function sign(x,y,w,col,txt,fs){
+  return `<rect x="${x}" y="${y}" width="${w}" height="20" rx="3" fill="${col}" stroke="rgba(0,0,0,.35)"/>`
+   +`<text x="${x+w/2}" y="${y+14.2}" font-size="${fs||10.5}" font-weight="800" text-anchor="middle" fill="#fff">${txt}</text>`;
+}
+function drawRoom(set){
+  const W=id=>set.includes(id);
+  let s=`<defs><pattern id="hz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#f2c230"/><rect width="5" height="10" fill="#1d2733"/></pattern>`
+   +`<pattern id="mesh" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0,0H9M0,0V9" stroke="#8795a3" stroke-width="1" fill="none"/></pattern></defs>`;
+  /* ── ภาพบน: ชั้นเก็บ ── */
+  s+=`<rect width="380" height="200" fill="#d6dfe9"/><rect y="200" width="380" height="36" fill="#93a1ae"/><rect y="198" width="380" height="4" fill="#77858f"/>`;
+  s+=sign(58,8,100,"#1f4e8c","🧪 สารกัดกร่อน")+sign(246,8,100,"#b3261e","🔥 สารไวไฟ");
+  // ชั้นเหล็ก
+  s+=`<rect x="8" y="34" width="4" height="166" fill="#56636f"/><rect x="204" y="34" width="4" height="166" fill="#56636f"/>`
+   +`<rect x="8" y="104" width="200" height="6" fill="#6c7b8a"/><rect x="8" y="194" width="200" height="6" fill="#6c7b8a"/>`;
+  s+=sack(16,104,44,48,"#eef2f6","โซดาไฟ","🧪");
+  s+=W("acidbase")?jug(62,104,44,54,"#f2c230","กรดเกลือ","🧪"):sack(62,104,44,48,"#ded2b8","ปูนขาว","📦");
+  s+=W("nolabel")?drum(112,104,42,56,"#2e6fb5","#1d4f86")+`<path d="M118,64 l9,1 l-2,7 l-6,-1 z" fill="#e8e2d0" opacity=".9"/>`
+                 :drum(112,104,42,56,"#2e6fb5","#1d4f86","คลอรีนน้ำ","🧪");
+  if(W("food")){
+    s+=`<path d="M163,74 h15 l-2,30 h-11 z" fill="#fdfdfd" stroke="#6b7783"/><rect x="161.5" y="71" width="18" height="4" rx="1.5" fill="#ef5350"/>`
+     +`<path d="M172,71 l5,-13" stroke="#ef5350" stroke-width="2" stroke-linecap="round"/>`
+     +`<rect x="181" y="88" width="20" height="16" rx="3" fill="#ffb74d" stroke="#8d5a12"/><rect x="180" y="86" width="22" height="5" rx="2" fill="#fb8c00"/>`
+     +`<path d="M185,84 q2,-4 0,-7 M191,84 q2,-4 0,-7 M197,84 q2,-4 0,-7" stroke="#fff" stroke-width="1.3" fill="none" opacity=".85"/>`;
+  }else s+=box(164,82,34,22)+`<text x="181" y="97" font-size="8.4" font-weight="700" text-anchor="middle" fill="#3d2a10">ถุงมือ</text>`;
+  s+=sack(16,194,44,46,"#ded2b8","ปูนขาว","📦")+sack(62,194,44,46,"#ded2b8","ปูนขาว","📦");
+  if(W("spill")){
+    s+=drum(120,194,44,56,"#7a4a9c","#57316f","ไอโอดีน","💧")
+     +`<path d="M124,180 q-5,12 -3,24" stroke="#8a4f1e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`
+     +`<ellipse cx="146" cy="216" rx="36" ry="8" fill="#8a4f1e" opacity=".8"/><ellipse cx="136" cy="214" rx="13" ry="2.6" fill="#c98d55" opacity=".7"/>`;
+  }else{
+    s+=`<rect x="114" y="186" width="56" height="9" rx="2" fill="#f2c230" stroke="#a37c0c"/>`+drum(120,187,44,56,"#7a4a9c","#57316f","ไอโอดีน","💧");
+  }
+  s+=box(176,172,24,22);
+  // ตู้สารไวไฟ
+  s+=`<rect x="215" y="36" width="7" height="162" fill="#cfa50c"/><rect x="372" y="36" width="7" height="162" fill="#cfa50c"/>`
+   +`<rect x="222" y="34" width="150" height="166" rx="3" fill="#f1c40f" stroke="#a37c0c"/>`
+   +`<rect x="228" y="40" width="138" height="154" fill="#2b3644"/><rect x="228" y="104" width="138" height="5" fill="#f1c40f"/>`;
+  s+=jug(232,104,44,54,"#d94a3a","เอทานอล","🔥");
+  s+=W("flamox")?jug(278,104,44,54,"#2a9fd6","H₂O₂ 50%","⭕"):jug(278,104,44,54,"#d94a3a","เอทานอล","🔥");
+  s+=jug(325,104,38,46,"#c97b2a","ดีเซล");
+  s+=jug(232,194,44,56,"#e2571c","เบนซิน","🔥",W("opencap"));
+  s+=jug(292,194,34,48,"#c97b2a","ดีเซล")+jug(329,194,34,48,"#c97b2a","ดีเซล");
+  s+=`<rect y="236" width="380" height="8" fill="#05080f"/>`;
+  /* ── ภาพล่าง: โซนทางออก ── */
+  s+=`<g transform="translate(0,244)"><rect width="380" height="196" fill="#d6dfe9"/><rect y="196" width="380" height="40" fill="#93a1ae"/><rect y="194" width="380" height="4" fill="#77858f"/>`;
+  s+=sign(12,8,106,"#b47a00","⭕ สารออกซิไดซ์",10);
+  s+=`<rect x="8" y="62" width="112" height="128" fill="url(#mesh)" stroke="#56636f" stroke-width="2"/>`
+   +`<rect x="10" y="188" width="108" height="8" fill="#b58a55" stroke="#80592a"/><rect x="6" y="200" width="116" height="6" fill="url(#hz)"/>`;
+  s+=drum(16,188,44,58,"#f3f5f7","#2e6fb5","คลอรีนผง","⭕");
+  s+=W("lpgox")?cyl(74,188,32,68):drum(64,188,44,58,"#f3f5f7","#2e6fb5","คลอรีนผง","⭕");
+  // ถังดับเพลิง
+  s+=`<rect x="134" y="66" width="44" height="20" rx="2" fill="#c62828" stroke="rgba(0,0,0,.35)"/><text x="156" y="80" font-size="9.4" font-weight="800" text-anchor="middle" fill="#fff" textLength="38" lengthAdjust="spacingAndGlyphs">ถังดับเพลิง</text>`
+   +`<rect x="136" y="200" width="40" height="14" fill="none" stroke="#c62828" stroke-width="2.4"/>`
+   +`<rect x="153" y="100" width="6" height="10" fill="#333"/><path d="M150,101 h13" stroke="#222" stroke-width="3" stroke-linecap="round"/>`
+   +`<path d="M160,106 q13,6 8,34" stroke="#222" stroke-width="2.4" fill="none"/>`
+   +`<rect x="147" y="110" width="18" height="50" rx="7" fill="#d32f2f" stroke="#7f1a1a"/><rect x="147" y="126" width="18" height="12" fill="#fff"/>`;
+  if(W("ext"))s+=box(132,150,48,46)+box(138,112,38,38);
+  // ประตูทางออก
+  s+=`<rect x="204" y="14" width="60" height="20" rx="2" fill="#1e8e4e" stroke="rgba(0,0,0,.35)"/><text x="234" y="28.4" font-size="11" font-weight="800" text-anchor="middle" fill="#fff">ทางออก</text>`
+   +`<rect x="196" y="40" width="76" height="156" fill="#7f8c99"/><rect x="201" y="45" width="66" height="151" fill="#b9c7d4"/>`
+   +`<rect x="222" y="58" width="24" height="32" fill="#9fd0e8" stroke="#7f8c99"/><rect x="207" y="120" width="54" height="7" rx="3.5" fill="#2e9e5b"/>`
+   +`<rect x="194" y="200" width="80" height="10" fill="url(#hz)"/>`;
+  if(W("exit"))s+=`<rect x="198" y="188" width="72" height="8" fill="#b58a55" stroke="#80592a"/>`
+    +drum(202,188,32,48,"#2e6fb5","#1d4f86")+drum(236,188,32,48,"#2e6fb5","#1d4f86")+box(212,112,44,28);
+  // ที่ล้างตา
+  s+=`<rect x="300" y="66" width="62" height="20" rx="2" fill="#1e8e4e" stroke="rgba(0,0,0,.35)"/><text x="331" y="80.2" font-size="10.4" font-weight="800" text-anchor="middle" fill="#fff">ที่ล้างตา</text>`
+   +`<rect x="328" y="138" width="6" height="56" fill="#6c7b8a"/><rect x="319" y="192" width="24" height="4" fill="#56636f"/>`
+   +`<path d="M308,126 h46 q-2,15 -23,15 q-21,0 -23,-15 z" fill="#e8d21d" stroke="#8f7f0b"/>`
+   +`<circle cx="322" cy="124" r="2.6" fill="#444"/><circle cx="340" cy="124" r="2.6" fill="#444"/><rect x="354" y="120" width="13" height="5" rx="2" fill="#1e8e4e"/>`
+   +`<rect x="304" y="200" width="54" height="14" fill="none" stroke="#1e8e4e" stroke-width="2.4"/>`;
+  if(W("eyewash"))s+=box(298,150,52,46)+box(318,112,44,38);
+  s+=`</g>`;
+  s+=`<g id="marks"></g>`;
+  s+=HZ.map(h=>`<rect data-hit="${h.id}" x="${h.hit[0]}" y="${h.hit[1]}" width="${h.hit[2]}" height="${h.hit[3]}" fill="transparent"/>`).join('');
+  $('room').innerHTML=s;
+}
+function mark(id,kind){
+  const [x,y]=HZM[id].m,c=kind==='miss'?'#ff5a4d':'#22c56b';
+  $('marks').insertAdjacentHTML('beforeend',`<g transform="translate(${x},${y})"><g class="ring">`
+   +`<circle r="23" fill="${kind==='miss'?'rgba(255,90,77,.18)':'rgba(34,197,107,.22)'}" stroke="${c}" stroke-width="3.5"${kind==='miss'?' stroke-dasharray="6 4"':''}/>`
+   +(kind==='miss'?'':`<circle cx="17" cy="-17" r="9" fill="${c}"/><path d="M12.5,-17 l3.2,3.4 l5.8,-6.6" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`)
+   +`</g></g>`);
+}
+
+/* ───────── สถานะเกม ───────── */
+const T1=120,T2=120;
+let S;
+function reset(){
+  S={team:'',t0:0,stage:0,
+     h:{set:[],found:[],right:[],wrong:[],miss:0,bonus:0,cur:null},
+     s:{set:[],place:{},mist:0,bonus:0,sel:null,flag:{},done:false}};
+}
+function shelfPts(){let p=0;for(let i=0;i<3;i++){const r=shelfInfo(i);if(r&&r.lvl==='grn')p+=40;else if(r&&r.lvl==='yel')p+=30;}return p;}
+function total(){
+  const h=S.h,s=S.s;
+  return Math.max(0,h.found.length*10+h.right.length*10-h.miss*2+h.bonus+(S.stage>=2?shelfPts():0)-s.mist*3+s.bonus);
+}
+function hud(){$('hScore').textContent=total();}
+let toastT;
+function toast(msg,cls){const t=$('toast');t.textContent=msg;t.className='on '+(cls||'');clearTimeout(toastT);toastT=setTimeout(()=>t.className='',1500);}
+function show(id){['sStart','sHunt','sMid','sSort','sEnd'].forEach(x=>$(x).classList.toggle('hidden',x!==id));
+  const play=id==='sHunt'||id==='sSort';$('hud').classList.toggle('hidden',!play);$('timebar').classList.toggle('hidden',!play);window.scrollTo(0,0);}
+
+/* ตัวจับเวลา */
+const tm={left:0,full:1,last:0,int:null,paused:false,sec:-1};
+function startTimer(sec,onEnd){
+  stopTimer();tm.left=sec*1000;tm.full=sec*1000;tm.last=performance.now();tm.paused=false;tm.sec=-1;
+  tm.int=setInterval(()=>{const n=performance.now();if(!tm.paused)tm.left-=n-tm.last;tm.last=n;
+    if(tm.left<=0){tm.left=0;drawTimer();stopTimer();onEnd();}else drawTimer();},200);
+  drawTimer();
+}
+function stopTimer(){clearInterval(tm.int);tm.int=null;}
+function drawTimer(){
+  const s=Math.ceil(tm.left/1000);
+  $('hTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('timePill').classList.toggle('warn',s<=15);
+  $('timebar').firstElementChild.style.width=(tm.left/tm.full*100)+'%';
+  $('timebar').firstElementChild.style.background=s<=15?'var(--red)':'var(--lime)';
+  if(s!==tm.sec){if(s<=10&&s>0&&tm.sec!==-1)sfx.tick();tm.sec=s;}
+}
+
+/* ───────── ด่าน 1 ───────── */
+function startHunt(){
+  S.stage=1;S.h.set=shuffle(HZ.map(h=>h.id)).slice(0,6);
+  drawRoom(S.h.set);show('sHunt');
+  $('hStage').textContent='ด่าน 1 · ค้นหาจุดเสี่ยง';huntProg();hud();
+  startTimer(T1,()=>endHunt(false));
+}
+function huntProg(){$('hProg').textContent=`พบแล้ว ${S.h.found.length}/6 จุด`;$('missTxt').textContent=S.h.miss?`แตะพลาด ${S.h.miss} ครั้ง`:'';}
+$('room').addEventListener('click',e=>{
+  if(S.stage!==1||S.h.cur)return;
+  const svg=$('room'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+  if(p.x<0||p.x>380||p.y<0||p.y>480||(p.y>236&&p.y<244))return;
+  const el=e.target.closest('[data-hit]'),id=el&&el.dataset.hit;
+  if(id&&S.h.found.includes(id))return;
+  if(id&&S.h.set.includes(id)){
+    S.h.found.push(id);mark(id);sfx.found();huntProg();hud();
+    setTimeout(()=>ask(id),380);S.h.cur=id;
+  }else{
+    S.h.miss++;sfx.bad();huntProg();hud();
+    toast(id?'จุดนี้เรียบร้อยดี ไม่ใช่จุดเสี่ยง −2':'ตรงนี้ไม่ใช่จุดเสี่ยง −2','bad');
+    $('marks').insertAdjacentHTML('beforeend',`<g class="missx" transform="translate(${p.x},${p.y})"><path d="M-9,-9L9,9M9,-9L-9,9" stroke="#ff3b30" stroke-width="4.5" stroke-linecap="round"/></g>`);
+  }
+});
+let fbT;
+function ask(id){
+  if(S.stage!==1)return;
+  const h=HZM[id];
+  $('qT').textContent=`เจอแล้ว +10 · ${h.t}`;$('qQ').textContent=h.q;
+  const box=$('qO');box.innerHTML='';$('fb').classList.add('hidden');
+  shuffle(h.o.map((t,i)=>({t,ok:i===0}))).forEach(o=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o.t;b.dataset.ok=o.ok?1:0;
+    b.onclick=()=>answer(id,o.ok,b);box.appendChild(b);
+  });
+  $('sheet').classList.remove('hidden');
+}
+function answer(id,ok,btn){
+  const h=HZM[id];
+  [...$('qO').children].forEach(b=>{b.disabled=true;if(b.dataset.ok==='1')b.classList.add('ok');});
+  if(ok){S.h.right.push(id);sfx.ok();}else{S.h.wrong.push(id);btn.classList.add('no');sfx.bad();}
+  hud();tm.paused=true;
+  const fb=$('fb');fb.innerHTML='';
+  const b=document.createElement('b');b.textContent=ok?'ถูกต้อง +10':'ยังไม่ถูก';b.style.color=ok?'var(--green)':'var(--red)';
+  fb.appendChild(b);fb.appendChild(document.createTextNode(h.k));
+  const go=document.createElement('button');go.className='btn';go.style.marginTop='10px';go.textContent='หาจุดต่อไป';go.onclick=closeAsk;fb.appendChild(go);
+  fb.classList.remove('hidden');
+  clearTimeout(fbT);fbT=setTimeout(closeAsk,4500);
+}
+function closeAsk(){
+  clearTimeout(fbT);$('sheet').classList.add('hidden');
+  if(S.stage!==1)return;
+  S.h.cur=null;tm.paused=false;tm.last=performance.now();
+  if(S.h.found.length>=6)endHunt(true);
+}
+function endHunt(all){
+  if(S.stage!==1)return;
+  stopTimer();clearTimeout(fbT);$('sheet').classList.add('hidden');S.h.cur=null;
+  S.h.bonus=all?Math.floor(tm.left/4000):0;S.stage=1.5;
+  all?sfx.win():sfx.end();
+  const h=S.h,missed=h.set.filter(id=>!h.found.includes(id));
+  $('midHead').textContent=all?'เจอครบทั้ง 6 จุด':`เจอ ${h.found.length} จาก 6 จุด`;
+  $('midGrid').innerHTML=`<div><small>เจอ</small><b>${h.found.length}/6</b></div><div><small>ตอบถูก</small><b>${h.right.length}/6</b></div><div><small>โบนัสเวลา</small><b>+${h.bonus}</b></div>`;
+  const mm=$('midMiss');mm.textContent=missed.length?'จุดที่หลุด: '+missed.map(id=>HZM[id].t).join(' · '):'ไม่มีจุดไหนหลุด เยี่ยมมาก';
+  let n=8;const btn=$('midBtn');
+  const lbl=()=>btn.textContent=`ไปด่าน 2: จัดชั้นใหม่ (${n})`;lbl();
+  show('sMid');
+  clearInterval(midT);midT=setInterval(()=>{n--;if(n<=0)startSort();else lbl();},1000);
+}
+let midT;
+$('midBtn').onclick=()=>startSort();
+
+/* ───────── ด่าน 2 ───────── */
+function genSet(){
+  const keys=Object.keys(CHEM);
+  const pairs=[[0,1,2,3,4,5],[0,1,2,4,3,5],[0,1,2,5,3,4],[0,2,1,3,4,5],[0,2,1,4,3,5],[0,2,1,5,3,4],[0,3,1,2,4,5],[0,3,1,4,2,5],[0,3,1,5,2,4],[0,4,1,2,3,5],[0,4,1,3,2,5],[0,4,1,5,2,3],[0,5,1,2,3,4],[0,5,1,3,2,4],[0,5,1,4,2,3]];
+  for(let need=5;need>=2;need--)for(let t=0;t<300;t++){
+    const set=shuffle(keys).slice(0,6);
+    if(AVOID.some(([a,b])=>set.includes(a)&&set.includes(b)))continue;
+    let red=0;for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(pairInfo(set[i],set[j]).lvl==='red')red++;
+    if(red<need)continue;
+    const sol=pairs.filter(p=>[0,2,4].every(i=>pairInfo(set[p[i]],set[p[i+1]]).lvl==='grn'));
+    if(sol.length>=1&&sol.length<=3)return set;
+  }
+  return["naocl","naoh","hcl","lpg","etoh","cacl2"];
+}
+function startSort(){
+  clearInterval(midT);if(S.stage>=2)return;
+  S.stage=2;S.s.set=genSet();S.s.place={};S.s.set.forEach(k=>S.s.place[k]=null);
+  show('sSort');$('hStage').textContent='ด่าน 2 · จัดถังขึ้นชั้น';renderSort();hud();
+  startTimer(T2,()=>endSort(false));
+}
+function inSlot(i){return S.s.set.find(k=>S.s.place[k]===i)||null;}
+function shelfInfo(sh){const a=inSlot(sh*2),b=inSlot(sh*2+1);return a&&b?pairInfo(a,b):null;}
+function mini(ch,sz){
+  const c=ch.col,st='stroke="rgba(0,0,0,.5)" stroke-width="1"';let g;
+  if(ch.ty==='jug')g=`<rect x="6" y="9" width="24" height="27" rx="4" fill="${c}" ${st}/><rect x="9" y="3" width="8" height="7" rx="1.5" fill="#222"/><rect x="19" y="12" width="8" height="4" rx="2" fill="rgba(0,0,0,.3)"/>`;
+  else if(ch.ty==='drum')g=`<rect x="7" y="4" width="22" height="32" rx="3" fill="${c}" ${st}/><path d="M7,12h22M7,29h22" stroke="rgba(0,0,0,.35)"/>`;
+  else if(ch.ty==='sack')g=`<path d="M8,8 q10,-6 20,0 l2,24 q0,4 -4,4 h-16 q-4,0 -4,-4 z" fill="${c}" ${st}/><path d="M10,11h16" stroke="rgba(0,0,0,.35)" stroke-dasharray="2 2"/>`;
+  else g=`<rect x="13" y="1" width="10" height="8" rx="2" fill="none" stroke="#56626e" stroke-width="2.4"/><rect x="9" y="8" width="18" height="28" rx="8" fill="${c}" ${st}/>`;
+  return `<svg width="${sz}" height="${sz*40/36}" viewBox="0 0 36 40">${g}</svg>`;
+}
+function chemEl(k){
+  const ch=CHEM[k],cl=CLS[ch.c],b=document.createElement('button');
+  b.className='chem'+(S.s.sel===k?' sel':'');b.dataset.k=k;
+  b.innerHTML=mini(ch,30)+`<span><span class="nm"></span><span class="cl" style="background:${cl.bg}">${cl.ic} ${ch.c}</span></span>`;
+  b.querySelector('.nm').textContent=ch.n;
+  bindDrag(b,k);return b;
+}
+function renderSort(shake){
+  const sh=$('shelves');sh.innerHTML='';let placed=0,red=0,grn=0;
+  for(let i=0;i<3;i++){
+    const r=shelfInfo(i),d=document.createElement('div');
+    d.className='shelf'+(r?' '+r.lvl:'')+(shake===i?' shake':'');
+    const n=[inSlot(i*2),inSlot(i*2+1)].filter(Boolean).length;placed+=n;
+    if(r&&r.lvl==='red')red++;if(r&&r.lvl==='grn')grn++;
+    const pts=r?(r.lvl==='grn'?'+40':r.lvl==='yel'?'+30':'0'):'';
+    d.innerHTML=`<div class="hd"><span>ชั้นที่ ${i+1}</span><b>${pts}</b></div><div class="slots"></div><div class="msg"></div>`;
+    const sl=d.querySelector('.slots');
+    for(let j=0;j<2;j++){
+      const idx=i*2+j,k=inSlot(idx),s=document.createElement('div');
+      s.className='slot'+(k?'':' empty');s.dataset.i=idx;
+      if(k)s.appendChild(chemEl(k));
+      s.addEventListener('click',e=>{if(e.target.closest('.chem'))return;if(S.s.sel){sfx.tap();moveTo(S.s.sel,{slot:idx});}});
+      sl.appendChild(s);
+    }
+    const msg=d.querySelector('.msg');
+    msg.textContent=r?(r.lvl==='red'?'⛔ ห้ามเก็บด้วยกัน: '+r.g+' — '+r.rx:r.lvl==='yel'?'⚠️ '+r.g+': '+r.rx:'✅ เก็บด้วยกันได้')
+                     :(n===1?'รออีก 1 ถัง':'ชั้นว่าง');
+    sh.appendChild(d);
+  }
+  const tray=$('tray');tray.innerHTML='';
+  S.s.set.filter(k=>S.s.place[k]===null).forEach(k=>tray.appendChild(chemEl(k)));
+  $('hProg').textContent=`วางแล้ว ${placed}/6 ถัง`+(S.s.mist?` · วางผิด ${S.s.mist} ครั้ง`:'');
+  const ready=placed===6&&red===0;
+  $('sendBtn').classList.toggle('hidden',!(ready&&grn<3));
+  $('trayWrap').classList.toggle('hidden',placed===6);
+  hud();
+  if(ready&&grn===3&&!S.s.done){S.s.done=true;setTimeout(()=>endSort(true),900);}
+}
+$('tray').addEventListener('click',e=>{if(e.target.closest('.chem'))return;const k=S.s.sel;if(k&&S.s.place[k]!==null){sfx.tap();moveTo(k,{tray:true});}});
+$('sendBtn').onclick=()=>{if(!S.s.done){S.s.done=true;endSort(true);}};
+function moveTo(k,t){
+  if(S.stage!==2||S.s.done)return;
+  const from=S.s.place[k];
+  if(t.tray)S.s.place[k]=null;
+  else{const occ=inSlot(t.slot);if(occ&&occ!==k)S.s.place[occ]=from;S.s.place[k]=t.slot;}
+  S.s.sel=null;
+  let shake;
+  for(let i=0;i<3;i++){
+    const a=inSlot(i*2),b=inSlot(i*2+1),r=shelfInfo(i),key=r?[a,b].sort().join('+'):null;
+    if(r&&r.lvl==='red'){if(S.s.flag[i]!==key){S.s.flag[i]=key;S.s.mist++;shake=i;sfx.bad();toast('คู่นี้เก็บด้วยกันไม่ได้ −3','bad');}}
+    else{if(r&&S.s.flag[i]!==key+'ok'){sfx.ok();}S.s.flag[i]=r?key+'ok':null;}
+  }
+  renderSort(shake);
+}
+/* ลาก (pointer) + แตะเลือกแล้วแตะช่อง */
+let drag=null;
+function dropTarget(x,y){
+  for(const el of document.elementsFromPoint(x,y)){
+    if(!el.closest)continue;
+    const s=el.closest('.slot');if(s)return{slot:+s.dataset.i,el:s};
+    const t=el.closest('#tray');if(t)return{tray:true,el:t};
+  }
+  return null;
+}
+function clearHl(){document.querySelectorAll('.hl').forEach(e=>e.classList.remove('hl'));}
+function bindDrag(el,k){
+  el.addEventListener('pointerdown',e=>{
+    if(S.stage!==2||S.s.done)return;
+    drag={k,el,x:e.clientX,y:e.clientY,moved:false,ghost:null};
+    try{el.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!drag||drag.k!==k)return;
+    if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>9){
+      drag.moved=true;const r=el.getBoundingClientRect(),g=el.cloneNode(true);
+      g.classList.add('ghost');g.style.width=r.width+'px';g.style.height=r.height+'px';
+      document.body.appendChild(g);drag.ghost=g;drag.ox=drag.x-r.left;drag.oy=drag.y-r.top;el.classList.add('dragging');
+    }
+    if(drag.moved){
+      drag.ghost.style.transform=`translate(${e.clientX-drag.ox}px,${e.clientY-drag.oy}px)`;
+      clearHl();const t=dropTarget(e.clientX,e.clientY);if(t)t.el.classList.add('hl');
+    }
+  });
+  const fin=(e,cancel)=>{
+    if(!drag||drag.k!==k)return;const d=drag;drag=null;
+    if(d.ghost)d.ghost.remove();el.classList.remove('dragging');clearHl();
+    if(cancel)return;
+    if(d.moved){const t=dropTarget(e.clientX,e.clientY);if(t){sfx.tap();moveTo(k,t);}}
+    else tapChem(k);
+  };
+  el.addEventListener('pointerup',e=>fin(e,false));
+  el.addEventListener('pointercancel',e=>fin(e,true));
+}
+function tapChem(k){
+  if(S.stage!==2||S.s.done)return;sfx.tap();
+  const sel=S.s.sel;
+  if(sel===k)S.s.sel=null;
+  else if(sel&&S.s.place[k]!==null){moveTo(sel,{slot:S.s.place[k]});return;}
+  else S.s.sel=k;
+  renderSort();
+}
+function endSort(done){
+  if(S.stage!==2)return;
+  stopTimer();S.s.done=true;S.stage=3;S.s.sel=null;
+  S.s.bonus=done?Math.floor(tm.left/4000):0;
+  done?sfx.win():sfx.end();
+  showEnd();
+}
+
+/* ───────── สรุปผล ───────── */
+function rvRow(dot,cls,title,body,src){
+  const d=document.createElement('div');d.className='rv';
+  const t=document.createElement('div');t.className='t';
+  const i=document.createElement('span');i.className='dot '+cls;i.textContent=dot;
+  const tt=document.createElement('span');tt.textContent=title;t.append(i,tt);
+  const b=document.createElement('div');b.textContent=body;
+  const s=document.createElement('div');s.className='src';s.textContent='ที่มา: '+src;
+  d.append(t,b,s);return d;
+}
+function showEnd(){
+  const sc=total(),h=S.h,s=S.s,sec=Math.round((Date.now()-S.t0)/1000);
+  $('endScore').textContent=sc;
+  $('endRank').textContent=sc>=215?'ระดับผู้เชี่ยวชาญห้องเก็บสาร':sc>=160?'ระดับมือดี':sc>=100?'ผ่านเกณฑ์':'ลองอีกรอบ จะดีขึ้นแน่นอน';
+  $('endSub').textContent=`${S.team} · เต็ม 240 + โบนัสเวลา · ใช้เวลา ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  const p1=h.found.length*10+h.right.length*10-h.miss*2,p2=shelfPts()-s.mist*3;
+  $('endGrid').innerHTML=`<div><small>ด่าน 1</small><b>${p1}</b></div><div><small>ด่าน 2</small><b>${p2}</b></div><div><small>โบนัสเวลา</small><b>+${h.bonus+s.bonus}</b></div>`;
+  const r1=$('rv1');r1.innerHTML='';
+  h.set.forEach(id=>{const z=HZM[id],f=h.found.includes(id),ok=h.right.includes(id);
+    r1.appendChild(rvRow(ok?'✓':f?'!':'✕',ok?'g':f?'y':'r',z.t+(ok?'':f?' (เจอ แต่ตอบเหตุผลผิด)':' (หาไม่เจอ)'),z.e,z.s));});
+  const r2=$('rv2');r2.innerHTML='';
+  for(let i=0;i<3;i++){
+    const a=inSlot(i*2),b=inSlot(i*2+1),r=shelfInfo(i);
+    if(r)r2.appendChild(rvRow(r.lvl==='grn'?'✓':r.lvl==='yel'?'!':'✕',r.lvl==='grn'?'g':r.lvl==='yel'?'y':'r',`ชั้นที่ ${i+1}: ${CHEM[a].f} + ${CHEM[b].f}`,r.g+' — '+r.rx,r.s));
+    else r2.appendChild(rvRow('✕','r',`ชั้นที่ ${i+1}: จัดไม่ครบ`,[a,b].filter(Boolean).map(k=>CHEM[k].f).join(' ')||'ยังไม่ได้วางถัง','หมดเวลาก่อนจัดเสร็จ'));
+  }
+  let list=[];try{list=JSON.parse(localStorage.getItem('chemroom_scores_v1'))||[];}catch(e){}
+  list.push({t:S.team,s:sc,d:sec});list.sort((a,b)=>b.s-a.s||a.d-b.d);list=list.slice(0,5);
+  try{localStorage.setItem('chemroom_scores_v1',JSON.stringify(list));}catch(e){}
+  const lb=$('lb');lb.innerHTML='';
+  list.forEach((x,i)=>{const tr=document.createElement('tr');[i+1+'.',x.t,x.s].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});lb.appendChild(tr);});
+  show('sEnd');
+}
+
+/* ───────── เริ่ม ───────── */
+$('goBtn').onclick=()=>{
+  const name=$('team').value.trim()||'ผู้เล่น';
+  reset();S.team=name;S.t0=Date.now();sfx.tap();startHunt();
+};
+$('againBtn').onclick=()=>{show('sStart');};
+$('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').textContent=sndOn?'🔊':'🔇';if(sndOn)sfx.tap();};
+reset();
+</script>
+</body>
+</html>
