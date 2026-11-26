@@ -44,6 +44,8 @@ h2{font-size:19px;margin:0 0 8px}
 label.f{display:block;font-size:13.5px;color:var(--tx3);margin:10px 0 4px}
 input.in{width:100%;padding:12px 13px;background:var(--card2);border:1px solid var(--bd);border-radius:12px;color:#fff;font:inherit;outline:none;-webkit-user-select:text;user-select:text}
 input.in:focus{border-color:var(--lime)}
+input.in.bad{border-color:var(--red);box-shadow:0 0 0 3px rgba(255,90,77,.22)}
+.err{color:#ff8a80;font-size:13.5px;margin-top:6px;font-weight:700}
 .btn{width:100%;padding:14px;border:none;border-radius:13px;background:var(--lime);color:#0a1200;font-size:17px;font-weight:800;cursor:pointer;margin-top:14px}
 .btn:active{transform:scale(.98)}
 .btn.ghost{background:var(--card2);color:var(--tx2);border:1px solid var(--bd)}
@@ -141,15 +143,16 @@ table.lb td:last-child{text-align:right;font-weight:800;color:var(--lime)}
   <!-- START -->
   <section id="sStart" class="scr">
     <div class="card">
-      <span class="tag">เกม 5 นาที · 2 ด่าน · 12 ข้อ</span>
+      <span class="tag">เกม 5 นาที · 2 ด่าน · 12 ข้อ · เต็ม 100</span>
       <h1>ภารกิจห้องเก็บสารเคมี</h1>
-      <p class="sub">มีคนจัดห้องเก็บสารไว้ผิดหลายจุด หาให้เจอ แล้วจัดชั้นใหม่ให้ปลอดภัย</p>
+      <p class="sub">มีคนจัดห้องเก็บสารไว้ผิดหลายจุด หาให้เจอ แล้วจัดชั้นใหม่ให้ปลอดภัย<br>โจทย์มี 10 ชุด แต่ละเครื่องได้ไม่เหมือนกัน</p>
       <div class="how">
-        <div><span class="n">1</span><span><b>ค้นหาจุดเสี่ยง 6 จุด</b> (2 นาที)<br>แตะจุดที่ผิดในภาพ แล้วตอบว่าผิดเพราะอะไร ระวัง บางจุดถูกต้องอยู่แล้ว แตะพลาดโดนหัก 2 คะแนน</span></div>
-        <div><span class="n">2</span><span><b>จัดถัง 6 ใบขึ้นชั้น</b> (2 นาที)<br>ลากถังขึ้นชั้น ชั้นละ 2 ใบ ห้ามมีคู่ที่เก็บด้วยกันไม่ได้ วางผิดโดนหัก 3 คะแนน</span></div>
+        <div><span class="n">1</span><span><b>ค้นหาจุดเสี่ยง 6 จุด</b> (2 นาที)<br>แตะจุดที่ผิดในภาพ แล้วตอบว่าผิดเพราะอะไร ระวัง บางจุดถูกต้องอยู่แล้ว เจอ +4 ตอบถูก +6 แตะพลาดหัก 3</span></div>
+        <div><span class="n">2</span><span><b>จัดถัง 6 ใบขึ้นชั้น</b> (2 นาที)<br>ลากถังขึ้นชั้น ชั้นละ 2 ใบ ห้ามมีคู่ที่เก็บด้วยกันไม่ได้ ชั้นที่ถูก +10 วางคู่ต้องห้ามหัก 5</span></div>
       </div>
-      <label class="f" for="team">ชื่อทีม หรือชื่อเล่น (ไม่ใส่ก็ได้)</label>
+      <label class="f" for="team">ชื่อทีม หรือชื่อเล่น <b style="color:var(--lime)">(ต้องใส่ก่อนเริ่ม)</b></label>
       <input class="in" id="team" maxlength="24" placeholder="เช่น ทีมบ่อ 3" autocomplete="off">
+      <div id="nameErr" class="err hidden">กรุณาใส่ชื่อทีมหรือชื่อเล่นอย่างน้อย 2 ตัวอักษร</div>
       <button class="btn" id="goBtn">เริ่มภารกิจ</button>
     </div>
     <p class="foot">ภาพและสถานการณ์เป็นการจำลองเพื่อการอบรม<br>อ้างอิง: คู่มือการเก็บรักษาสารเคมีและวัตถุอันตราย กรมโรงงานอุตสาหกรรม พ.ศ. 2550 · บัตร ICSC (ILO/WHO)</p>
@@ -274,7 +277,7 @@ const RULES=[
   {a:"acid",b:"base",g:"ทำปฏิกิริยารุนแรง คายความร้อน",rx:"โซดาไฟเป็นด่างแก่ ทำปฏิกิริยารุนแรงกับกรด คายความร้อนสูง",s:"บัตร ICSC 0360"},
   {a:"nitrite",b:"acid",g:"เกิดไอไนโตรเจนออกไซด์ (พิษ)",rx:"โซเดียมไนไตรต์เจอกรดจะสลายตัว ให้ไอไนโตรเจนออกไซด์ซึ่งเป็นพิษ",s:"บัตร ICSC 1120"}
 ];
-/* คู่ที่ตารางให้เขียว แต่ยังไม่ได้ตรวจรายสาร — ไม่สุ่มมาอยู่ในรอบเดียวกัน */
+/* คู่ที่ตารางให้เขียว แต่ยังไม่ได้ตรวจรายสาร — ชุดโจทย์ด่าน 2 (SETS2) ไม่มีคู่เหล่านี้อยู่ในชุดเดียวกัน */
 const AVOID=[["lime","hcl"],["lime","h2so4"],["naocl","h2o2"],["naocl","nano2"],["h2o2","nano2"],["naoh","h2o2"]];
 function pairInfo(ka,kb){
   const a=CHEM[ka],b=CHEM[kb];
@@ -486,10 +489,13 @@ function reset(){
      h:{set:[],found:[],right:[],wrong:[],miss:0,bonus:0,cur:null},
      s:{set:[],place:{},mist:0,bonus:0,sel:null,flag:{},done:false}};
 }
-function shelfPts(){let p=0;for(let i=0;i<3;i++){const r=shelfInfo(i);if(r&&r.lvl==='grn')p+=40;else if(r&&r.lvl==='yel')p+=30;}return p;}
+/* คะแนนเต็ม 100: ด่าน 1 = 6×(4+6) = 60 · ด่าน 2 = 3×10 = 30 · โบนัสเวลา ด่านละ 5 = 10 */
+const PT={find:4,right:6,miss:3,grn:10,yel:7,bad:5,bonusMax:5,bonusSec:12};
+function timeBonus(){return Math.min(PT.bonusMax,Math.floor(tm.left/1000/PT.bonusSec));}  // เหลือเวลาทุก 12 วินาที = 1 คะแนน
+function shelfPts(){let p=0;for(let i=0;i<3;i++){const r=shelfInfo(i);if(r&&r.lvl==='grn')p+=PT.grn;else if(r&&r.lvl==='yel')p+=PT.yel;}return p;}
 function total(){
   const h=S.h,s=S.s;
-  return Math.max(0,h.found.length*10+h.right.length*10-h.miss*2+h.bonus+(S.stage>=2?shelfPts():0)-s.mist*3+s.bonus);
+  return Math.max(0,h.found.length*PT.find+h.right.length*PT.right-h.miss*PT.miss+h.bonus+(S.stage>=2?shelfPts():0)-s.mist*PT.bad+s.bonus);
 }
 function hud(){$('hScore').textContent=total();}
 let toastT;
@@ -516,13 +522,49 @@ function drawTimer(){
 }
 
 /* ───────── ด่าน 1 ───────── */
+/* ชุดโจทย์ตายตัว 10 ชุด (ชุดที่ 1–10)
+   ด่าน 1: ชุดละ 6 จุดเสี่ยง · ทุกจุดถูกใช้ 6 ชุดเท่ากัน · ทุกชุดมีจุดเก็บผิดคู่ 1–2 จุด และจุดของบัง 1–2 จุด · สองชุดใดๆ ซ้ำกันไม่เกิน 4 จุด
+   ด่าน 2: ชุดละ 6 ถัง · มีคู่ต้องห้าม 3–4 คู่ · จัดให้เขียวครบได้ 1–2 แบบ · ไม่มีคู่ใน AVOID · สองชุดใดๆ ซ้ำกันไม่เกิน 4 ถัง
+   เครื่องเดียวกันเล่นซ้ำจะได้ชุดที่ยังไม่เคยเล่นก่อน ครบ 10 ชุดแล้วจึงวนใหม่ · ผู้สอนกำหนดชุดเองได้ด้วย ?set=1 ถึง ?set=10 ต่อท้ายลิงก์ */
+const SETS1=[
+ ["acidbase","flamox","opencap","spill","eyewash","exit"],
+ ["acidbase","flamox","spill","eyewash","ext","food"],
+ ["acidbase","lpgox","nolabel","opencap","eyewash","ext"],
+ ["lpgox","nolabel","spill","ext","exit","food"],
+ ["flamox","nolabel","opencap","spill","eyewash","food"],
+ ["flamox","lpgox","opencap","ext","exit","food"],
+ ["acidbase","lpgox","opencap","eyewash","exit","food"],
+ ["acidbase","flamox","nolabel","ext","exit","food"],
+ ["acidbase","lpgox","nolabel","opencap","spill","exit"],
+ ["flamox","lpgox","nolabel","spill","eyewash","ext"]];
+const SETS2=[
+ ["naocl","naoh","hcl","h2so4","etoh","cacl2"],
+ ["naoh","h2so4","etoh","nano2","cacl2","mgcl2"],
+ ["h2so4","gas","nano2","cacl2","mgcl2","lpg"],
+ ["naocl","naoh","hcl","gas","cacl2","lpg"],
+ ["naocl","naoh","h2so4","etoh","mgcl2","lpg"],
+ ["naocl","naoh","hcl","h2so4","gas","mgcl2"],
+ ["hcl","h2so4","etoh","h2o2","cacl2","lpg"],
+ ["naoh","hcl","gas","nano2","cacl2","mgcl2"],
+ ["hcl","etoh","nano2","cacl2","mgcl2","lpg"],
+ ["hcl","h2so4","gas","h2o2","mgcl2","lpg"]];
+function lastSet(key,valid){try{return(JSON.parse(localStorage.getItem(key))||[]).filter(k=>valid.includes(k));}catch(e){return[];}}
+function keepSet(key,set){try{localStorage.setItem(key,JSON.stringify(set));}catch(e){}}
+function pickSetNo(){
+  const q=+new URLSearchParams(location.search).get('set');
+  if(q>=1&&q<=SETS1.length)return q-1;                          // ผู้สอนกำหนดชุดผ่านลิงก์
+  const all=SETS1.map((_,i)=>i);let played=lastSet('chemroom_played',all);
+  if(played.length>=all.length)played=[];                         // เล่นครบ 10 ชุดแล้ว เริ่มวนใหม่
+  const left=all.filter(n=>!played.includes(n)),n=left[Math.floor(Math.random()*left.length)];
+  keepSet('chemroom_played',played.concat(n));return n;
+}
 function startHunt(){
-  S.stage=1;S.h.set=shuffle(HZ.map(h=>h.id)).slice(0,6);
+  S.stage=1;S.no=pickSetNo();S.h.set=SETS1[S.no].slice();
   drawRoom(S.h.set);show('sHunt');
   $('hStage').textContent='ด่าน 1 · ค้นหาจุดเสี่ยง';huntProg();hud();
   startTimer(T1,()=>endHunt(false));
 }
-function huntProg(){$('hProg').textContent=`พบแล้ว ${S.h.found.length}/6 จุด`;$('missTxt').textContent=S.h.miss?`แตะพลาด ${S.h.miss} ครั้ง`:'';}
+function huntProg(){$('hProg').textContent=`ชุดที่ ${S.no+1} · พบ ${S.h.found.length}/6 จุด`;$('missTxt').textContent=S.h.miss?`แตะพลาด ${S.h.miss} ครั้ง`:'';}
 $('room').addEventListener('click',e=>{
   if(S.stage!==1||S.h.cur)return;
   const svg=$('room'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
@@ -535,7 +577,7 @@ $('room').addEventListener('click',e=>{
     setTimeout(()=>ask(id),380);S.h.cur=id;
   }else{
     S.h.miss++;sfx.bad();huntProg();hud();
-    toast(id?'จุดนี้เรียบร้อยดี ไม่ใช่จุดเสี่ยง −2':'ตรงนี้ไม่ใช่จุดเสี่ยง −2','bad');
+    toast((id?'จุดนี้เรียบร้อยดี ไม่ใช่จุดเสี่ยง −':'ตรงนี้ไม่ใช่จุดเสี่ยง −')+PT.miss,'bad');
     $('marks').insertAdjacentHTML('beforeend',`<g class="missx" transform="translate(${p.x},${p.y})"><path d="M-9,-9L9,9M9,-9L-9,9" stroke="#ff3b30" stroke-width="4.5" stroke-linecap="round"/></g>`);
   }
 });
@@ -543,7 +585,7 @@ let fbT;
 function ask(id){
   if(S.stage!==1)return;
   const h=HZM[id];
-  $('qT').textContent=`เจอแล้ว +10 · ${h.t}`;$('qQ').textContent=h.q;
+  $('qT').textContent=`เจอแล้ว +${PT.find} · ${h.t}`;$('qQ').textContent=h.q;
   const box=$('qO');box.innerHTML='';$('fb').classList.add('hidden');
   shuffle(h.o.map((t,i)=>({t,ok:i===0}))).forEach(o=>{
     const b=document.createElement('button');b.className='opt';b.textContent=o.t;b.dataset.ok=o.ok?1:0;
@@ -557,7 +599,7 @@ function answer(id,ok,btn){
   if(ok){S.h.right.push(id);sfx.ok();}else{S.h.wrong.push(id);btn.classList.add('no');sfx.bad();}
   hud();tm.paused=true;
   const fb=$('fb');fb.innerHTML='';
-  const b=document.createElement('b');b.textContent=ok?'ถูกต้อง +10':'ยังไม่ถูก';b.style.color=ok?'var(--green)':'var(--red)';
+  const b=document.createElement('b');b.textContent=ok?'ถูกต้อง +'+PT.right:'ยังไม่ถูก';b.style.color=ok?'var(--green)':'var(--red)';
   fb.appendChild(b);fb.appendChild(document.createTextNode(h.k));
   const go=document.createElement('button');go.className='btn';go.style.marginTop='10px';go.textContent='หาจุดต่อไป';go.onclick=closeAsk;fb.appendChild(go);
   fb.classList.remove('hidden');
@@ -572,7 +614,7 @@ function closeAsk(){
 function endHunt(all){
   if(S.stage!==1)return;
   stopTimer();clearTimeout(fbT);$('sheet').classList.add('hidden');S.h.cur=null;
-  S.h.bonus=all?Math.floor(tm.left/4000):0;S.stage=1.5;
+  S.h.bonus=all?timeBonus():0;S.stage=1.5;
   all?sfx.win():sfx.end();
   const h=S.h,missed=h.set.filter(id=>!h.found.includes(id));
   $('midHead').textContent=all?'เจอครบทั้ง 6 จุด':`เจอ ${h.found.length} จาก 6 จุด`;
@@ -587,22 +629,9 @@ let midT;
 $('midBtn').onclick=()=>startSort();
 
 /* ───────── ด่าน 2 ───────── */
-function genSet(){
-  const keys=Object.keys(CHEM);
-  const pairs=[[0,1,2,3,4,5],[0,1,2,4,3,5],[0,1,2,5,3,4],[0,2,1,3,4,5],[0,2,1,4,3,5],[0,2,1,5,3,4],[0,3,1,2,4,5],[0,3,1,4,2,5],[0,3,1,5,2,4],[0,4,1,2,3,5],[0,4,1,3,2,5],[0,4,1,5,2,3],[0,5,1,2,3,4],[0,5,1,3,2,4],[0,5,1,4,2,3]];
-  for(let need=5;need>=2;need--)for(let t=0;t<300;t++){
-    const set=shuffle(keys).slice(0,6);
-    if(AVOID.some(([a,b])=>set.includes(a)&&set.includes(b)))continue;
-    let red=0;for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)if(pairInfo(set[i],set[j]).lvl==='red')red++;
-    if(red<need)continue;
-    const sol=pairs.filter(p=>[0,2,4].every(i=>pairInfo(set[p[i]],set[p[i+1]]).lvl==='grn'));
-    if(sol.length>=1&&sol.length<=3)return set;
-  }
-  return["naocl","naoh","hcl","lpg","etoh","cacl2"];
-}
 function startSort(){
   clearInterval(midT);if(S.stage>=2)return;
-  S.stage=2;S.s.set=genSet();S.s.place={};S.s.set.forEach(k=>S.s.place[k]=null);
+  S.stage=2;S.s.set=shuffle(SETS2[S.no]);S.s.place={};S.s.set.forEach(k=>S.s.place[k]=null);
   show('sSort');$('hStage').textContent='ด่าน 2 · จัดถังขึ้นชั้น';renderSort();hud();
   startTimer(T2,()=>endSort(false));
 }
@@ -630,7 +659,7 @@ function renderSort(shake){
     d.className='shelf'+(r?' '+r.lvl:'')+(shake===i?' shake':'');
     const n=[inSlot(i*2),inSlot(i*2+1)].filter(Boolean).length;placed+=n;
     if(r&&r.lvl==='red')red++;if(r&&r.lvl==='grn')grn++;
-    const pts=r?(r.lvl==='grn'?'+40':r.lvl==='yel'?'+30':'0'):'';
+    const pts=r?(r.lvl==='grn'?'+'+PT.grn:r.lvl==='yel'?'+'+PT.yel:'0'):'';
     d.innerHTML=`<div class="hd"><span>ชั้นที่ ${i+1}</span><b>${pts}</b></div><div class="slots"></div><div class="msg"></div>`;
     const sl=d.querySelector('.slots');
     for(let j=0;j<2;j++){
@@ -647,7 +676,7 @@ function renderSort(shake){
   }
   const tray=$('tray');tray.innerHTML='';
   S.s.set.filter(k=>S.s.place[k]===null).forEach(k=>tray.appendChild(chemEl(k)));
-  $('hProg').textContent=`วางแล้ว ${placed}/6 ถัง`+(S.s.mist?` · วางผิด ${S.s.mist} ครั้ง`:'');
+  $('hProg').textContent=`ชุดที่ ${S.no+1} · วาง ${placed}/6`+(S.s.mist?` · ผิด ${S.s.mist}`:'');
   const ready=placed===6&&red===0;
   $('sendBtn').classList.toggle('hidden',!(ready&&grn<3));
   $('trayWrap').classList.toggle('hidden',placed===6);
@@ -665,7 +694,7 @@ function moveTo(k,t){
   let shake;
   for(let i=0;i<3;i++){
     const a=inSlot(i*2),b=inSlot(i*2+1),r=shelfInfo(i),key=r?[a,b].sort().join('+'):null;
-    if(r&&r.lvl==='red'){if(S.s.flag[i]!==key){S.s.flag[i]=key;S.s.mist++;shake=i;sfx.bad();toast('คู่นี้เก็บด้วยกันไม่ได้ −3','bad');}}
+    if(r&&r.lvl==='red'){if(S.s.flag[i]!==key){S.s.flag[i]=key;S.s.mist++;shake=i;sfx.bad();toast('คู่นี้เก็บด้วยกันไม่ได้ −'+PT.bad,'bad');}}
     else{if(r&&S.s.flag[i]!==key+'ok'){sfx.ok();}S.s.flag[i]=r?key+'ok':null;}
   }
   renderSort(shake);
@@ -720,7 +749,7 @@ function tapChem(k){
 function endSort(done){
   if(S.stage!==2)return;
   stopTimer();S.s.done=true;S.stage=3;S.s.sel=null;
-  S.s.bonus=done?Math.floor(tm.left/4000):0;
+  S.s.bonus=done?timeBonus():0;
   done?sfx.win():sfx.end();
   showEnd();
 }
@@ -738,9 +767,9 @@ function rvRow(dot,cls,title,body,src){
 function showEnd(){
   const sc=total(),h=S.h,s=S.s,sec=Math.round((Date.now()-S.t0)/1000);
   $('endScore').textContent=sc;
-  $('endRank').textContent=sc>=215?'ระดับผู้เชี่ยวชาญห้องเก็บสาร':sc>=160?'ระดับมือดี':sc>=100?'ผ่านเกณฑ์':'ลองอีกรอบ จะดีขึ้นแน่นอน';
-  $('endSub').textContent=`${S.team} · เต็ม 240 + โบนัสเวลา · ใช้เวลา ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
-  const p1=h.found.length*10+h.right.length*10-h.miss*2,p2=shelfPts()-s.mist*3;
+  $('endRank').textContent=sc>=90?'ระดับผู้เชี่ยวชาญห้องเก็บสาร':sc>=70?'ระดับมือดี':sc>=50?'ผ่านเกณฑ์':'ลองอีกรอบ จะดีขึ้นแน่นอน';
+  $('endSub').textContent=`${S.team} · ชุดโจทย์ที่ ${S.no+1} · เต็ม 100 · ใช้เวลา ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  const p1=h.found.length*PT.find+h.right.length*PT.right-h.miss*PT.miss,p2=shelfPts()-s.mist*PT.bad;
   $('endGrid').innerHTML=`<div><small>ด่าน 1</small><b>${p1}</b></div><div><small>ด่าน 2</small><b>${p2}</b></div><div><small>โบนัสเวลา</small><b>+${h.bonus+s.bonus}</b></div>`;
   const r1=$('rv1');r1.innerHTML='';
   h.set.forEach(id=>{const z=HZM[id],f=h.found.includes(id),ok=h.right.includes(id);
@@ -751,9 +780,9 @@ function showEnd(){
     if(r)r2.appendChild(rvRow(r.lvl==='grn'?'✓':r.lvl==='yel'?'!':'✕',r.lvl==='grn'?'g':r.lvl==='yel'?'y':'r',`ชั้นที่ ${i+1}: ${CHEM[a].f} + ${CHEM[b].f}`,r.g+' — '+r.rx,r.s));
     else r2.appendChild(rvRow('✕','r',`ชั้นที่ ${i+1}: จัดไม่ครบ`,[a,b].filter(Boolean).map(k=>CHEM[k].f).join(' ')||'ยังไม่ได้วางถัง','หมดเวลาก่อนจัดเสร็จ'));
   }
-  let list=[];try{list=JSON.parse(localStorage.getItem('chemroom_scores_v1'))||[];}catch(e){}
+  let list=[];try{list=JSON.parse(localStorage.getItem('chemroom_scores_v2'))||[];}catch(e){}
   list.push({t:S.team,s:sc,d:sec});list.sort((a,b)=>b.s-a.s||a.d-b.d);list=list.slice(0,5);
-  try{localStorage.setItem('chemroom_scores_v1',JSON.stringify(list));}catch(e){}
+  try{localStorage.setItem('chemroom_scores_v2',JSON.stringify(list));}catch(e){}
   const lb=$('lb');lb.innerHTML='';
   list.forEach((x,i)=>{const tr=document.createElement('tr');[i+1+'.',x.t,x.s].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});lb.appendChild(tr);});
   show('sEnd');
@@ -761,9 +790,14 @@ function showEnd(){
 
 /* ───────── เริ่ม ───────── */
 $('goBtn').onclick=()=>{
-  const name=$('team').value.trim()||'ผู้เล่น';
+  const name=$('team').value.trim();
+  if(name.length<2){   // บังคับใส่ชื่อก่อนเริ่ม
+    $('nameErr').classList.remove('hidden');$('team').classList.add('bad');$('team').focus();sfx.bad();return;
+  }
   reset();S.team=name;S.t0=Date.now();sfx.tap();startHunt();
 };
+$('team').addEventListener('input',()=>{$('nameErr').classList.add('hidden');$('team').classList.remove('bad');});
+$('team').addEventListener('keydown',e=>{if(e.key==='Enter')$('goBtn').click();});
 $('againBtn').onclick=()=>{show('sStart');};
 $('sndBtn').onclick=()=>{sndOn=!sndOn;$('sndBtn').textContent=sndOn?'🔊':'🔇';if(sndOn)sfx.tap();};
 reset();
