@@ -4135,6 +4135,12 @@ function edFreeSpot(){
     if(!edState.items.some(it=>it.t==='chem'&&Math.abs(it.x-x)<BW&&Math.abs(it.y-y)<BH))return{x,y};
   return{x:0.2,y:0.2};
 }
+// ── ผลคู่สารในผัง: ใช้กฎเดียวกับหน้า "สาร 1 + สาร 2" ──
+// บล็อกในผังเก็บแค่ชื่อ/Class → หา CAS จากรายการสาร แล้วเช็ค SDS_RULES (ICSC)
+// คู่ที่ทำปฏิกิริยากัน (เช่น คลอรีนน้ำ + กรดเกลือ = ก๊าซคลอรีน) นับเป็น "แยกบริเวณ" แม้ตาราง DIW จะให้เก็บคละได้
+function edChem(it){return chemList().find(x=>x.n===it.n)||it;}
+function edRule(a,b){return sdsRule(edChem(a),edChem(b));}
+function edVal(a,b){return edRule(a,b)?'0':mxVal(a.c,b.c);}
 // ── จัดผังอัตโนมัติ ──
 // 1) จับกลุ่มสารที่อยู่ด้วยกันได้ (คู่ "ห้ามเก็บร่วม" และเงื่อนไข 4/7 ต้องอยู่คนละกลุ่ม)
 // 2) วางแต่ละกลุ่มที่มุมห้อง/กลางผนัง ให้กลุ่มที่ขัดกันอยู่ไกลกันที่สุด
@@ -4145,7 +4151,7 @@ function edAuto(){
   edSnap();
   edState.items=edState.items.filter(i=>!(i.t==='wall'&&i.auto));
   const W=edState.w,H=edState.h,BW=1.4,BH=0.9,G=0.25,M=0.2;
-  const bad=(a,b)=>{const v=mxVal(a.c,b.c);return v==='0'||v==='4'||v==='7';};
+  const bad=(a,b)=>{const v=edVal(a,b);return v==='0'||v==='4'||v==='7';};
   const deg=c=>chems.filter(o=>o!==c&&bad(c,o)).length;
   const groups=[];
   [...chems].sort((a,b)=>deg(b)-deg(a)).forEach(c=>{let g=groups.find(g=>g.every(o=>!bad(c,o)));if(!g){g=[];groups.push(g);}g.push(c);});
@@ -4230,7 +4236,7 @@ function edBufferBetween(a,b){
   const buf=edState.items.find(m=>
     m.t==='chem'&&m!==a&&m!==b&&
     (m.c==='12'||m.c==='13')&&
-    mxVal(m.c,a.c)==='00'&&mxVal(m.c,b.c)==='00'&&
+    edVal(m,a)==='00'&&edVal(m,b)==='00'&&
     segRect(pa,pb,m.x,m.y,1.4,0.9));
   return buf?buf.n:null;
 }
@@ -4244,15 +4250,16 @@ function edCheck(){
   const probs=[],mitig=[],warns=[];
   for(let i=0;i<chems.length;i++)for(let j=i+1;j<chems.length;j++){
     const a=chems[i],b=chems[j];
-    const v=mxVal(a.c,b.c);
+    const sr=edRule(a,b);
+    const v=edVal(a,b);
     if(v==='00')continue;
     const dist=Math.hypot(a.x-b.x,a.y-b.y);
     const walled=edWallBetween(a,b);
     const buffer=edBufferBetween(a,b);
     if(v==='0'){
       // "แยกบริเวณ" ในห้องเดียวกัน: ระยะ ≥ sep, กำแพงกั้น หรือสารไม่อันตราย (12/13 เขียวทั้งสองฝั่ง) วางคั่น
-      if(dist>=sep||walled||buffer)mitig.push({a,b,dist,walled,buffer});
-      else probs.push({a,b,dist,need:sep});
+      if(dist>=sep||walled||buffer)mitig.push({a,b,dist,walled,buffer,sr});
+      else probs.push({a,b,dist,need:sep,sr});
     }else{
       // เงื่อนไข 4/7 ต้องแยกห่างเช่นกัน — ประเมินสถานะให้ด้วย
       const needSep=(v==='4'||v==='7');
@@ -4321,10 +4328,10 @@ function edRender(){
   let h='';
   if(probs.length)h+=`<div style="padding:10px 12px;background:var(--rb);border:1px solid var(--rbd);border-radius:var(--rs);margin-bottom:8px">
     <div style="font-size:11px;font-weight:900;color:var(--red-tx);margin-bottom:5px">⛔ ยังไม่ผ่าน — ต้องแยกบริเวณ ${probs.length} คู่</div>
-    ${probs.map(p=>`<div style="font-size:10px;color:var(--tx2);line-height:1.7">• <b>${p.a.n}</b> (${p.a.c}) × <b>${p.b.n}</b> (${p.b.c}) — ห่าง ${p.dist.toFixed(1)} ม. <span style="color:var(--red-tx);font-weight:700">ต้อง ≥ ${p.need} ม. หรือวาง 🧱 กำแพงกั้นคั่น</span></div>`).join('')}</div>`;
+    ${probs.map(p=>`<div style="font-size:10px;color:var(--tx2);line-height:1.7">• <b>${p.a.n}</b> (${p.a.c}) × <b>${p.b.n}</b> (${p.b.c}) — ห่าง ${p.dist.toFixed(1)} ม. <span style="color:var(--red-tx);font-weight:700">ต้อง ≥ ${p.need} ม. หรือวาง 🧱 กำแพงกั้นคั่น</span>${p.sr?`<br><span style="color:var(--red-tx)">⚗️ ทำปฏิกิริยากัน: ${p.sr.g} (ตาราง DIW ให้เก็บคละได้ แต่บัตร ICSC ห้าม)</span>`:''}</div>`).join('')}</div>`;
   if(mitig.length)h+=`<details style="padding:10px 12px;background:rgba(255,145,0,.1);border:1px solid rgba(255,145,0,.4);border-radius:var(--rs);margin-bottom:8px">
     <summary style="font-size:11px;font-weight:900;color:#ffab40;cursor:pointer">🟠 คู่ห้ามเก็บร่วม ที่แยกบริเวณแล้ว ${mitig.length} คู่ — แตะดูรายการ (แตะบล็อกในผังเพื่อดูเส้น)</summary>
-    ${mitig.map(p=>`<div style="font-size:10px;color:var(--tx2);line-height:1.7">• <b>${p.a.n}</b> × <b>${p.b.n}</b> — ${p.walled?'มีกำแพงกั้น 🧱':p.buffer?'มี <b>'+p.buffer+'</b> (ไม่ติดไฟ/เข้ากันได้) วางคั่น 📦':'ระยะ '+p.dist.toFixed(1)+' ม. ≥ เกณฑ์'} — ดูแลเส้นทางหกไหลไม่ให้ถึงกัน${p.buffer?' และรักษาแนวสารคั่นให้อยู่ตำแหน่งเดิมเสมอ':''}</div>`).join('')}</details>`;
+    ${mitig.map(p=>`<div style="font-size:10px;color:var(--tx2);line-height:1.7">• <b>${p.a.n}</b> × <b>${p.b.n}</b> — ${p.walled?'มีกำแพงกั้น 🧱':p.buffer?'มี <b>'+p.buffer+'</b> (ไม่ติดไฟ/เข้ากันได้) วางคั่น 📦':'ระยะ '+p.dist.toFixed(1)+' ม. ≥ เกณฑ์'} — ดูแลเส้นทางหกไหลไม่ให้ถึงกัน${p.buffer?' และรักษาแนวสารคั่นให้อยู่ตำแหน่งเดิมเสมอ':''}${p.sr?` · ⚗️ ถ้าหกปนกัน: ${p.sr.g}`:''}</div>`).join('')}</details>`;
   if(warns.length)h+=`<div style="padding:10px 12px;background:var(--ab);border:1px solid var(--abd);border-radius:var(--rs);margin-bottom:8px">
     <div style="font-size:11px;font-weight:900;color:var(--amb);margin-bottom:5px">⚠️ เก็บร่วมได้แบบมีเงื่อนไข ${warns.length} คู่</div>
     ${warns.map(w=>`<div style="font-size:10px;color:var(--tx2);line-height:1.7">• <b>${w.a.n}</b> × <b>${w.b.n}</b> — เงื่อนไข ${w.v}: ${CD[w.v]||''} <span style="color:${w.sepOK?'var(--tx3)':'var(--red-tx)'}">(ห่าง ${w.dist.toFixed(1)} ม.${(w.v==='4'||w.v==='7')?(w.sepOK?' — แยกห่างแล้ว ✓':' — ควรแยกห่าง/มีกำแพงกั้น!'):''})</span></div>`).join('')}</div>`;
@@ -4410,8 +4417,8 @@ function edExport(){
     ${blocks}<div class="door"></div></div>
   <div style="font-size:11px;color:#666">▬ ด้านล่าง = ประตูห้อง · 🧱 แถบลายน้ำตาล = กำแพงกั้น · เส้นประแดง = คู่ห้ามเก็บร่วมที่ระยะยังไม่พอ (คู่ที่แยกแล้วดูรายการด้านล่าง)</div>
   <div class="lg">${uniq.map(c=>`<span class="lgi"><span class="sw" style="background:${edColor(c.n)}"></span>${c.c} ${c.n}</span>`).join('')}</div>
-  ${probs.length?`<div class="sec red"><b>⛔ ยังไม่ผ่าน ${probs.length} คู่ — ต้องเพิ่มระยะ ≥ ${edSepDist()} ม. หรือกำแพงกั้น:</b><br>${probs.map(p=>`• ${p.a.n} (${p.a.c}) × ${p.b.n} (${p.b.c}) — ระยะปัจจุบัน ${p.dist.toFixed(1)} ม.`).join('<br>')}</div>`:''}
-  ${mitig.length?`<div class="sec" style="background:#fff3e0;border:1px solid #fb2"><b>🟠 คู่ห้ามคละที่แยกบริเวณภายในห้องแล้ว ${mitig.length} คู่:</b><br>${mitig.map(p=>`• ${p.a.n} × ${p.b.n} — ${p.walled?'มีกำแพงกั้น':p.buffer?'มี '+p.buffer+' วางคั่น (ไม่ติดไฟ เข้ากันได้ทั้งสองฝั่ง)':'ระยะ '+p.dist.toFixed(1)+' ม.'}`).join('<br>')}</div>`:''}
+  ${probs.length?`<div class="sec red"><b>⛔ ยังไม่ผ่าน ${probs.length} คู่ — ต้องเพิ่มระยะ ≥ ${edSepDist()} ม. หรือกำแพงกั้น:</b><br>${probs.map(p=>`• ${p.a.n} (${p.a.c}) × ${p.b.n} (${p.b.c}) — ระยะปัจจุบัน ${p.dist.toFixed(1)} ม.${p.sr?` · ทำปฏิกิริยากัน: ${p.sr.g}`:''}`).join('<br>')}</div>`:''}
+  ${mitig.length?`<div class="sec" style="background:#fff3e0;border:1px solid #fb2"><b>🟠 คู่ห้ามคละที่แยกบริเวณภายในห้องแล้ว ${mitig.length} คู่:</b><br>${mitig.map(p=>`• ${p.a.n} × ${p.b.n} — ${p.walled?'มีกำแพงกั้น':p.buffer?'มี '+p.buffer+' วางคั่น (ไม่ติดไฟ เข้ากันได้ทั้งสองฝั่ง)':'ระยะ '+p.dist.toFixed(1)+' ม.'}${p.sr?` · ถ้าหกปนกัน: ${p.sr.g}`:''}`).join('<br>')}</div>`:''}
   ${warns.length?`<div class="sec amb"><b>⚠️ คู่ที่เก็บร่วมได้แบบมีเงื่อนไข ${warns.length} คู่:</b><br>${warns.map(x=>`• ${x.a.n} × ${x.b.n} — เงื่อนไขข้อ ${x.v}: ${CD[x.v]||''} (ห่าง ${x.dist.toFixed(1)} ม.)`).join('<br>')}</div>`:''}
   ${!probs.length&&!warns.length&&chems.length>1?`<div class="sec grn"><b>✅ ทุกคู่เก็บร่วมกันได้ตาม DIW Matrix</b></div>`:''}
   <div style="margin-top:20px;font-size:10.5px;color:#888">อ้างอิง: ตารางการจัดเก็บสารเคมีและวัตถุอันตราย กรมโรงงานอุตสาหกรรม (DIW) · พัฒนาโปรแกรมโดย ธุรกิจพันธุ์กุ้งขาว 2 · ผู้พัฒนา Atit Chimnan · ChemNexus AI ${APP_VERSION}</div>
